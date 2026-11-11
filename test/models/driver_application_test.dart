@@ -102,6 +102,7 @@ void main() {
         requesterId: 'user-1',
         cnhNumber: '12345678900',
         cnhCategory: 'B',
+        cnhSecurityNumber: '12345678901',
         expiration: '2030-12-31',
       );
 
@@ -109,6 +110,7 @@ void main() {
       expect(json['requesterId'], equals('user-1'));
       expect(json['cnhNumber'], equals('12345678900'));
       expect(json['cnhCategory'], equals('B'));
+      expect(json['cnhSecurityNumber'], equals('12345678901'));
       expect(json['expiration'], equals('2030-12-31'));
     });
   });

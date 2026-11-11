@@ -3,12 +3,14 @@ class RegisterRequest {
   final String password;
   final String name;
   final String documentNumber; // CPF
+  final String birthDate; // yyyy-MM-dd
 
   RegisterRequest({
     required this.email,
     required this.password,
     required this.name,
     required this.documentNumber,
+    required this.birthDate,
   });
 
   Map<String, dynamic> toJson() => {
@@ -16,5 +18,6 @@ class RegisterRequest {
         'password': password,
         'name': name,
         'documentNumber': documentNumber,
+        'birthDate': birthDate,
       };
 }

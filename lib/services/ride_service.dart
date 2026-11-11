@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:if_ride/models/ride.dart';
+import 'package:if_ride/utils/api_error.dart';
 import 'package:if_ride/utils/constants.dart';
 import 'package:if_ride/utils/http_guard.dart';
 
@@ -12,18 +13,13 @@ class RideService {
     final token = await _storage.read(key: tokenKey);
     return {
       'Content-Type': 'application/json; charset=UTF-8',
+      ...gatewayHeaders,
       if (token != null) 'Authorization': 'Bearer $token',
     };
   }
 
-  String _errorMessage(http.Response response, String fallback) {
-    try {
-      final body = jsonDecode(response.body) as Map<String, dynamic>;
-      return body['message']?.toString() ?? fallback;
-    } catch (_) {
-      return fallback;
-    }
-  }
+  String _errorMessage(http.Response response, String fallback) =>
+      apiErrorMessage(response, fallback);
 
   Future<RideResponse> createRide(RideRequest request) async {
     final url = Uri.parse('$baseUrl/v1/rides');

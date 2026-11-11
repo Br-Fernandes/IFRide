@@ -13,13 +13,16 @@ class RegisterDriverController extends GetxController {
   final isLoading = false.obs;
 
   final cnhNumber = ''.obs;
+  final cnhSecurityNumber = ''.obs;
   final cnhCategory = 'B'.obs;
   final cnhExpiration = Rxn<DateTime>();
 
   final cnhCategories = ['A', 'B', 'C', 'D', 'E', 'AB', 'AC', 'AD', 'AE'];
 
   bool get isValid =>
-      cnhNumber.value.trim().length == 11 && cnhExpiration.value != null;
+      cnhNumber.value.trim().length == 11 &&
+      cnhSecurityNumber.value.trim().isNotEmpty &&
+      cnhExpiration.value != null;
 
   String get formattedExpiration {
     final d = cnhExpiration.value;
@@ -60,7 +63,7 @@ class RegisterDriverController extends GetxController {
     if (!isValid) {
       Get.snackbar(
         'Campo obrigatório',
-        'Preencha o número da CNH (11 dígitos) e a data de validade.',
+        'Preencha o número da CNH (11 dígitos), o número de segurança e a data de validade.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.red.shade600,
         colorText: Colors.white,
@@ -81,6 +84,7 @@ class RegisterDriverController extends GetxController {
           requesterId: userId,
           cnhNumber: cnhNumber.value.trim(),
           cnhCategory: cnhCategory.value,
+          cnhSecurityNumber: cnhSecurityNumber.value.trim(),
           expiration: expiration,
         ),
       );

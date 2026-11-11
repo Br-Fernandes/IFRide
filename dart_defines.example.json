@@ -1,0 +1,4 @@
+{
+  "API_URL": "http://localhost:8080",
+  "GATEWAY_ORIGIN": "<valor de app.gateway.origin no application-local.properties do backend>"
+}

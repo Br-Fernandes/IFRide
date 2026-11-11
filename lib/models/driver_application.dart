@@ -2,12 +2,14 @@ class DriverApplicationRequest {
   final String requesterId;
   final String cnhNumber;
   final String cnhCategory;
+  final String cnhSecurityNumber;
   final String expiration;
 
   DriverApplicationRequest({
     required this.requesterId,
     required this.cnhNumber,
     required this.cnhCategory,
+    required this.cnhSecurityNumber,
     required this.expiration,
   });
 
@@ -15,6 +17,7 @@ class DriverApplicationRequest {
         'requesterId': requesterId,
         'cnhNumber': cnhNumber,
         'cnhCategory': cnhCategory,
+        'cnhSecurityNumber': cnhSecurityNumber,
         'expiration': expiration,
       };
 }

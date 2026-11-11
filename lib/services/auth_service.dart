@@ -1,16 +1,20 @@
 import 'dart:convert';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:if_ride/utils/api_error.dart';
 import 'package:if_ride/utils/constants.dart';
 import 'package:if_ride/utils/http_guard.dart';
 
 class AuthService {
   final _storage = const FlutterSecureStorage();
 
+  static const _jsonHeaders = {'Content-Type': 'application/json; charset=UTF-8'};
+
   Future<Map<String, String>> _authHeaders() async {
     final token = await _storage.read(key: tokenKey);
     return {
-      'Content-Type': 'application/json; charset=UTF-8',
+      ..._jsonHeaders,
+      ...gatewayHeaders,
       if (token != null) 'Authorization': 'Bearer $token',
     };
   }
@@ -21,46 +25,40 @@ class AuthService {
 
     if (!guardResponse(response)) throw Exception('Sessão expirada.');
     if (response.statusCode == 204 || response.statusCode == 200) return;
-    throw Exception('Erro ao excluir conta: ${response.statusCode}');
+    throw Exception(apiErrorMessage(response, 'Erro ao excluir conta: ${response.statusCode}'));
   }
   Future<Map<String, dynamic>> registerPassenger({
     required String name,
     required String email,
     required String password,
     required String documentNumber,
+    required String birthDate,
   }) async {
     final url = Uri.parse('$baseUrl/v1/auth/register');
     final response = await http.post(
       url,
-      headers: {'Content-Type': 'application/json; charset=UTF-8'},
+      headers: {..._jsonHeaders, ...gatewayHeaders},
       body: jsonEncode({
         'name': name,
         'email': email,
         'password': password,
         'documentNumber': documentNumber,
+        'birthDate': birthDate,
       }),
     );
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       return jsonDecode(response.body);
     }
+    // A API diferencia e-mail e CPF duplicados na mensagem do 409
     if (response.statusCode == 409) {
-      throw Exception('Este e-mail já está cadastrado.');
+      throw Exception(apiErrorMessage(response, 'E-mail ou CPF já cadastrado.'));
     }
     if (response.statusCode == 400) {
-      final body = _parseErrorMessage(response.body);
-      throw Exception(body ?? 'Dados inválidos. Verifique os campos e tente novamente.');
+      throw Exception(apiErrorMessage(
+          response, 'Dados inválidos. Verifique os campos e tente novamente.'));
     }
-    throw Exception('Falha ao registrar: ${response.statusCode}');
-  }
-
-  String? _parseErrorMessage(String body) {
-    try {
-      final json = jsonDecode(body) as Map<String, dynamic>;
-      return json['message']?.toString();
-    } catch (_) {
-      return null;
-    }
+    throw Exception(apiErrorMessage(response, 'Falha ao registrar: ${response.statusCode}'));
   }
 
   Future<void> updateProfile({required String name, String? city}) async {
@@ -77,10 +75,9 @@ class AuthService {
     if (!guardResponse(response)) throw Exception('Sessão expirada.');
     if (response.statusCode == 200 || response.statusCode == 204) return;
     if (response.statusCode == 400) {
-      final msg = _parseErrorMessage(response.body);
-      throw Exception(msg ?? 'Dados inválidos.');
+      throw Exception(apiErrorMessage(response, 'Dados inválidos.'));
     }
-    throw Exception('Erro ao atualizar perfil: ${response.statusCode}');
+    throw Exception(apiErrorMessage(response, 'Erro ao atualizar perfil: ${response.statusCode}'));
   }
 
   Future<Map<String, dynamic>> login({
@@ -90,13 +87,16 @@ class AuthService {
     final url = Uri.parse('$baseUrl/v1/auth/login');
     final response = await http.post(
       url,
-      headers: {'Content-Type': 'application/json; charset=UTF-8'},
+      headers: {..._jsonHeaders, ...gatewayHeaders},
       body: jsonEncode({'email': email, 'password': password}),
     );
 
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
     }
-    throw Exception('E-mail ou senha inválidos.');
+    if (response.statusCode == 400 || response.statusCode == 401) {
+      throw Exception('E-mail ou senha inválidos.');
+    }
+    throw Exception(apiErrorMessage(response, 'Não foi possível entrar (${response.statusCode}).'));
   }
 }

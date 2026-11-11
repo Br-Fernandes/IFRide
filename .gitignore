@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Configuração local do app (header do gateway etc.) — copie de dart_defines.example.json
+dart_defines.local.json

@@ -15,8 +15,16 @@ class _AuthScreenState extends State<AuthScreen> {
   final _formKey = GlobalKey<FormState>();
   final AuthFormData _formData = AuthFormData();
   String _documentNumber = '';
+  DateTime? _birthDate;
+  final _birthDateController = TextEditingController();
   bool _isObscure = true;
   bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _birthDateController.dispose();
+    super.dispose();
+  }
 
   Future<void> _submit() async {
     final isValid = _formKey.currentState?.validate() ?? false;
@@ -35,6 +43,7 @@ class _AuthScreenState extends State<AuthScreen> {
         _formData.email,
         _formData.password,
         _documentNumber,
+        _formatIsoDate(_birthDate!),
       );
     }
 
@@ -62,13 +71,14 @@ class _AuthScreenState extends State<AuthScreen> {
               key: _formKey,
               child: SizedBox(
                 height: _formData.isSignup
-                    ? MediaQuery.of(context).size.height * 0.52
+                    ? MediaQuery.of(context).size.height * 0.60
                     : MediaQuery.of(context).size.height * 0.30,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     if (_formData.isSignup) _nameField(context),
                     if (_formData.isSignup) _documentField(context),
+                    if (_formData.isSignup) _birthDateField(context),
                     _emailField(context),
                     _passwordField(context, 'senha'),
                     if (_formData.isSignup) _passwordField(context, 'confirmar senha'),
@@ -114,6 +124,43 @@ class _AuthScreenState extends State<AuthScreen> {
       decoration: _decoration('CPF (somente números)', Icons.badge_outlined),
     );
   }
+
+  TextFormField _birthDateField(BuildContext context) {
+    return TextFormField(
+      key: const ValueKey('birthDate'),
+      controller: _birthDateController,
+      readOnly: true,
+      onTap: _selectBirthDate,
+      validator: (_) {
+        if (_birthDate == null) return 'Informe a data de nascimento.';
+        return null;
+      },
+      cursorColor: Theme.of(context).primaryColor,
+      decoration: _decoration('data de nascimento', Icons.cake_outlined),
+    );
+  }
+
+  Future<void> _selectBirthDate() async {
+    final today = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _birthDate ?? DateTime(today.year - 18, today.month, today.day),
+      firstDate: DateTime(1900),
+      // O backend exige uma data no passado
+      lastDate: today.subtract(const Duration(days: 1)),
+      initialDatePickerMode: DatePickerMode.year,
+      helpText: 'Data de nascimento',
+    );
+    if (picked == null) return;
+    setState(() {
+      _birthDate = picked;
+      _birthDateController.text =
+          '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
+    });
+  }
+
+  String _formatIsoDate(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   TextFormField _emailField(BuildContext context) {
     return TextFormField(

@@ -36,6 +36,8 @@ class RegisterDriverScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 _buildCnhField(),
                 const SizedBox(height: 12),
+                _buildCnhSecurityNumberField(),
+                const SizedBox(height: 12),
                 _buildCategoryDropdown(context, primaryColor),
                 const SizedBox(height: 12),
                 _buildExpirationPicker(context, primaryColor),
@@ -118,6 +120,23 @@ class RegisterDriverScreen extends StatelessWidget {
       ],
       style: const TextStyle(fontSize: 14),
       decoration: _inputDecoration('Número da CNH (11 dígitos)', Icons.badge_outlined),
+    );
+  }
+
+  Widget _buildCnhSecurityNumberField() {
+    return TextFormField(
+      onSaved: (v) => controller.cnhSecurityNumber.value = v ?? '',
+      validator: (v) {
+        if (v == null || v.trim().isEmpty) return 'Informe o número de segurança da CNH.';
+        return null;
+      },
+      keyboardType: TextInputType.number,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(11),
+      ],
+      style: const TextStyle(fontSize: 14),
+      decoration: _inputDecoration('Número de segurança da CNH', Icons.verified_user_outlined),
     );
   }
 

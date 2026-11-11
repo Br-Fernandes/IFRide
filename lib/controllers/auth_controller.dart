@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:if_ride/models/user.dart';
 import 'package:if_ride/services/auth_service.dart';
 import 'package:if_ride/services/vehicle_service.dart';
+import 'package:if_ride/utils/api_error.dart';
 import 'package:if_ride/utils/constants.dart';
 
 enum AuthStatus { loading, authenticated, unauthenticated }
@@ -109,12 +110,12 @@ class AuthController extends GetxController {
       final currentRole = currentUser.value?.role ?? '';
       if (currentRole == 'ADMIN') return true;
 
-      if (response == 200) {
+      if (response.statusCode == 200) {
         await _updateRoleLocally('DRIVER');
-      } else if (response == 403) {
+      } else if (isPermissionDenied(response)) {
         await _updateRoleLocally('PASSENGER');
       }
-      // Outros códigos (rede, 500…): não altera role
+      // Outros códigos (rede, 500, e-mail não verificado…): não altera role
       return true;
     } catch (_) {
       return true;
@@ -173,7 +174,13 @@ class AuthController extends GetxController {
     authStatus.value = AuthStatus.unauthenticated;
   }
 
-  Future<void> register(String name, String email, String password, String documentNumber) async {
+  Future<void> register(
+    String name,
+    String email,
+    String password,
+    String documentNumber,
+    String birthDate,
+  ) async {
     try {
       authStatus.value = AuthStatus.loading;
       final response = await _authService.registerPassenger(
@@ -181,6 +188,7 @@ class AuthController extends GetxController {
         email: email,
         password: password,
         documentNumber: documentNumber,
+        birthDate: birthDate,
       );
 
       await _storage.write(key: userIdKey, value: response['id']?.toString() ?? '');
@@ -188,7 +196,7 @@ class AuthController extends GetxController {
 
       Get.snackbar(
         'Conta criada!',
-        'Por favor, faça o login.',
+        'Enviamos um link de confirmação para o seu e-mail. Confirme e depois faça o login.',
         snackPosition: SnackPosition.BOTTOM,
         backgroundColor: Colors.green,
         colorText: Colors.white,

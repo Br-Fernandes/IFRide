@@ -5,11 +5,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:if_ride/models/chat_message.dart';
 import 'package:if_ride/models/conversation.dart';
+import 'package:if_ride/utils/constants.dart';
 import 'package:stomp_dart_client/stomp.dart';
 import 'package:stomp_dart_client/stomp_config.dart';
 class ChatService {
-  static const _baseUrl = 'http://localhost:8080';
-  static const _wsUrl = 'ws://localhost:8080/ws';
+  static const _baseUrl = baseUrl;
+  static final _wsUrl = '${baseUrl.replaceFirst('http', 'ws')}/ws';
 
   static const _ghostId = 'ghost-user-001';
   static const _ghostName = 'Usuário Fantasma';
@@ -63,6 +64,7 @@ class ChatService {
       config: StompConfig(
         // Token enviado como query param — lido pelo JwtHandshakeInterceptor
         url: '$_wsUrl?token=$token',
+        webSocketConnectHeaders: gatewayHeaders,
         onConnect: (frame) {
           onConnected();
           _stompClient!.subscribe(
@@ -132,7 +134,7 @@ class ChatService {
 
     final response = await http.get(
       Uri.parse('$_baseUrl/v1/chat/conversations'),
-      headers: {'Authorization': 'Bearer $token'},
+      headers: {...gatewayHeaders, 'Authorization': 'Bearer $token'},
     );
 
     if (response.statusCode == 200) {
@@ -176,7 +178,7 @@ class ChatService {
 
     final response = await http.get(
       Uri.parse('$_baseUrl/v1/chat/messages/$rideId'),
-      headers: {'Authorization': 'Bearer $token'},
+      headers: {...gatewayHeaders, 'Authorization': 'Bearer $token'},
     );
 
     if (response.statusCode == 200) {
@@ -194,7 +196,7 @@ class ChatService {
     if (token == null) return;
     await http.put(
       Uri.parse('$_baseUrl/v1/chat/messages/$messageId/read'),
-      headers: {'Authorization': 'Bearer $token'},
+      headers: {...gatewayHeaders, 'Authorization': 'Bearer $token'},
     );
   }
 

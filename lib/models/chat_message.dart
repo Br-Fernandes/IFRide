@@ -19,6 +19,14 @@ class ChatMessage {
     required this.timestamp,
   });
 
+  /// Indica se a mensagem faz parte da conversa privada com [otherUserId]
+  /// na carona [rideId]. O usuário logado é sempre o remetente ou o
+  /// destinatário (a API só devolve mensagens dele), então basta checar o outro lado.
+  bool belongsToConversation({required String rideId, required String otherUserId}) {
+    return this.rideId == rideId &&
+        (senderId == otherUserId || recipientId == otherUserId);
+  }
+
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
     return ChatMessage(
       id: json['id'] as String,

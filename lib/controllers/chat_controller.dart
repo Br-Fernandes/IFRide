@@ -44,7 +44,8 @@ class ChatController extends GetxController {
     isLoadingMessages.value = true;
     try {
       final history = await _chatService.getHistory(rideId);
-      messages.assignAll(history);
+      // O motorista recebe o histórico com todos os passageiros da carona
+      messages.assignAll(history.where(_isFromThisConversation));
     } catch (_) {
       // histórico vazio não é erro crítico
     } finally {
@@ -56,6 +57,8 @@ class ChatController extends GetxController {
     _chatService.connect(
       rideId: rideId,
       onMessage: (msg) {
+        // A fila privada traz mensagens de todas as conversas do usuário
+        if (!_isFromThisConversation(msg)) return;
         // Evita duplicar mensagem que já veio do histórico
         if (!messages.any((m) => m.id == msg.id)) {
           messages.add(msg);
@@ -68,6 +71,9 @@ class ChatController extends GetxController {
       },
     );
   }
+
+  bool _isFromThisConversation(ChatMessage msg) =>
+      msg.belongsToConversation(rideId: rideId, otherUserId: recipientId);
 
   /// Chamado por NewMessageController
   Future<void> save(String text, User user) async {

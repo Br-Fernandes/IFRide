@@ -36,7 +36,11 @@ class ChatService {
 
   Future<String?> _getToken() => _storage.read(key: 'jwt_token');
 
-  /// Conecta ao WebSocket e inscreve no tópico da viagem.
+  /// Conecta ao WebSocket e inscreve na fila privada do usuário logado.
+  ///
+  /// A API entrega nessa fila todas as mensagens privadas do usuário (de
+  /// qualquer carona e com qualquer pessoa), inclusive o eco das que ele
+  /// enviou — quem chama deve filtrar pela conversa que está aberta.
   Future<void> connect({
     required String rideId,
     required void Function(ChatMessage message) onMessage,
@@ -68,7 +72,8 @@ class ChatService {
         onConnect: (frame) {
           onConnected();
           _stompClient!.subscribe(
-            destination: '/topic/rides/$rideId/messages',
+            // O backend envia com convertAndSendToUser(email, "/queue/messages")
+            destination: '/user/queue/messages',
             callback: (frame) {
               if (frame.body != null) {
                 try {

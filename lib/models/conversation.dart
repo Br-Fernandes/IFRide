@@ -8,6 +8,8 @@ class Conversation {
   final String? lastMessage;
   final DateTime? lastMessageAt;
   final DateTime createdAt;
+  // A API bloqueia as conversas quando a carona é finalizada
+  final bool isBlocked;
 
   const Conversation({
     required this.id,
@@ -19,7 +21,14 @@ class Conversation {
     this.lastMessage,
     this.lastMessageAt,
     required this.createdAt,
+    this.isBlocked = false,
   });
+
+  /// Indica se esta é a conversa da carona [rideId] com o usuário [otherUserId].
+  bool isWith({required String rideId, required String otherUserId}) {
+    return this.rideId == rideId &&
+        (driverId == otherUserId || passengerId == otherUserId);
+  }
 
   factory Conversation.fromJson(Map<String, dynamic> json) {
     return Conversation(
@@ -36,6 +45,8 @@ class Conversation {
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now(),
+      // O Jackson pode serializar o boolean do record como 'isBlocked' ou 'blocked'
+      isBlocked: (json['isBlocked'] ?? json['blocked']) == true,
     );
   }
 }

@@ -155,6 +155,34 @@ class _NewMessage extends StatelessWidget {
     final chatController = Get.find<ChatController>(tag: rideId);
     final controller = Get.put(NewMessageController(chatController));
 
+    return Obx(() {
+      switch (chatController.availability.value) {
+        case ChatAvailability.blocked:
+          return const _ChatNotice(
+            icon: Icons.lock_outline,
+            text: 'Esta conversa foi encerrada porque a carona foi finalizada.',
+          );
+        case ChatAvailability.unavailable:
+          return _ChatNotice(
+            icon: Icons.info_outline,
+            text: 'A conversa ainda não está disponível. Ela é liberada quando o '
+                'motorista aceita o passageiro.',
+            onRetry: chatController.retryAvailability,
+          );
+        case ChatAvailability.checking:
+        case ChatAvailability.ready:
+          return _buildInput(context, chatController, controller);
+      }
+    });
+  }
+
+  Widget _buildInput(
+    BuildContext context,
+    ChatController chatController,
+    NewMessageController controller,
+  ) {
+    final enabled = chatController.canSend;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
@@ -166,10 +194,11 @@ class _NewMessage extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller.messageController,
+              enabled: enabled,
               onChanged: (msg) => controller.message = msg,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                hintText: 'Digite uma mensagem...',
+                hintText: enabled ? 'Digite uma mensagem...' : 'Preparando conversa...',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
                   borderSide: BorderSide.none,
@@ -189,17 +218,63 @@ class _NewMessage extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Obx(() => CircleAvatar(
-            backgroundColor: controller.message.trim().isEmpty
-                ? Colors.grey.shade300
-                : Theme.of(context).primaryColor,
-            child: IconButton(
-              icon: const Icon(Icons.send, color: Colors.white, size: 18),
-              onPressed: controller.message.trim().isEmpty
-                  ? null
-                  : controller.sendMessage,
+          Obx(() {
+            final canTapSend = enabled &&
+                controller.message.trim().isNotEmpty &&
+                !controller.isSending.value;
+            return CircleAvatar(
+              backgroundColor:
+                  canTapSend ? Theme.of(context).primaryColor : Colors.grey.shade300,
+              child: controller.isSending.value
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : IconButton(
+                      icon: const Icon(Icons.send, color: Colors.white, size: 18),
+                      onPressed: canTapSend ? controller.sendMessage : null,
+                    ),
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+/// Faixa exibida no lugar do campo de mensagem quando não é possível enviar.
+class _ChatNotice extends StatelessWidget {
+  const _ChatNotice({required this.icon, required this.text, this.onRetry});
+
+  final IconData icon;
+  final String text;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.grey.shade100,
+        border: Border(top: BorderSide(color: Colors.grey.shade300)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: Colors.black54),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(text, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+          ),
+          if (onRetry != null)
+            TextButton(
+              onPressed: onRetry,
+              child: Text(
+                'Tentar de novo',
+                style: TextStyle(color: Theme.of(context).primaryColor),
+              ),
             ),
-          )),
         ],
       ),
     );

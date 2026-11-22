@@ -136,11 +136,23 @@ class _ConversationTile extends StatelessWidget {
       ),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 4),
-        child: Text(
-          conversation.lastMessage ?? 'Conversa iniciada',
-          style: const TextStyle(color: Colors.black54, fontSize: 13),
-          overflow: TextOverflow.ellipsis,
-          maxLines: 1,
+        child: Row(
+          children: [
+            if (conversation.isBlocked) ...[
+              const Icon(Icons.lock_outline, size: 14, color: Colors.black45),
+              const SizedBox(width: 4),
+            ],
+            Expanded(
+              child: Text(
+                conversation.isBlocked
+                    ? 'Conversa encerrada'
+                    : conversation.lastMessage ?? 'Conversa iniciada',
+                style: const TextStyle(color: Colors.black54, fontSize: 13),
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
+              ),
+            ),
+          ],
         ),
       ),
       onTap: () => Get.to(() => ChatScreen(

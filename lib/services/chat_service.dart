@@ -5,7 +5,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:if_ride/models/chat_message.dart';
 import 'package:if_ride/models/conversation.dart';
+import 'package:if_ride/utils/api_error.dart';
 import 'package:if_ride/utils/constants.dart';
+import 'package:if_ride/utils/http_guard.dart';
 import 'package:stomp_dart_client/stomp.dart';
 import 'package:stomp_dart_client/stomp_config.dart';
 class ChatService {
@@ -93,8 +95,14 @@ class ChatService {
     _stompClient!.activate();
   }
 
+  bool get isConnected => mockMode || (_stompClient?.connected ?? false);
+
   /// Envia mensagem via STOMP → /app/chat.send
-  void sendMessage({
+  ///
+  /// Retorna false se não havia conexão para enviar. Um true NÃO garante a
+  /// entrega: a API não devolve erro pelo WebSocket (ex.: conversa encerrada),
+  /// a confirmação é o eco da mensagem em /user/queue/messages.
+  bool sendMessage({
     required String rideId,
     required String recipientId,
     required String content,
@@ -106,17 +114,25 @@ class ChatService {
         _replyIndex++;
         _mockOnMessage?.call(_mockMessage(rideId, reply));
       });
-      return;
+      return true;
     }
 
-    _stompClient?.send(
-      destination: '/app/chat.send',
-      body: jsonEncode({
-        'rideId': rideId,
-        'recipientId': recipientId,
-        'content': content,
-      }),
-    );
+    final client = _stompClient;
+    if (client == null || !client.connected) return false;
+
+    try {
+      client.send(
+        destination: '/app/chat.send',
+        body: jsonEncode({
+          'rideId': rideId,
+          'recipientId': recipientId,
+          'content': content,
+        }),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   ChatMessage _mockMessage(String rideId, String content) {
@@ -132,7 +148,8 @@ class ChatService {
     );
   }
 
-  /// Busca conversas do usuário logado
+  /// Busca conversas do usuário logado.
+  /// Lança exceção em caso de falha, para não confundir erro com "sem conversas".
   Future<List<Conversation>> getConversations() async {
     final token = await _getToken();
     if (token == null) return [];
@@ -142,13 +159,14 @@ class ChatService {
       headers: {...gatewayHeaders, 'Authorization': 'Bearer $token'},
     );
 
+    if (!guardResponse(response)) throw Exception('Sessão expirada.');
     if (response.statusCode == 200) {
       final list = jsonDecode(response.body) as List<dynamic>;
       return list
           .map((e) => Conversation.fromJson(e as Map<String, dynamic>))
           .toList();
     }
-    return [];
+    throw Exception(apiErrorMessage(response, 'Erro ao buscar conversas.'));
   }
 
   /// Busca histórico de mensagens da viagem via REST

@@ -80,6 +80,25 @@ class AuthService {
     throw Exception(apiErrorMessage(response, 'Erro ao atualizar perfil: ${response.statusCode}'));
   }
 
+  /// Pede à API o envio do link de troca de senha. A troca em si acontece
+  /// na página web aberta pelo link do e-mail (válido por 15 minutos).
+  Future<void> forgotPassword(String email) async {
+    final url = Uri.parse('$baseUrl/v1/auth/forgot-password');
+    final response = await http.post(
+      url,
+      headers: {..._jsonHeaders, ...gatewayHeaders},
+      body: jsonEncode({'email': email}),
+    );
+
+    // A API responde 200 mesmo para e-mail não cadastrado
+    if (response.statusCode == 200) return;
+    if (response.statusCode == 400) {
+      throw Exception(apiErrorMessage(response, 'E-mail inválido.'));
+    }
+    throw Exception(apiErrorMessage(
+        response, 'Não foi possível enviar o link (${response.statusCode}).'));
+  }
+
   Future<Map<String, dynamic>> login({
     required String email,
     required String password,

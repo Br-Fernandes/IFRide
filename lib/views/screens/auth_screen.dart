@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:if_ride/controllers/auth_controller.dart';
 import 'package:if_ride/models/auth_form_data.dart';
+import 'package:if_ride/views/widgets/forgot_password_dialog.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -48,6 +49,22 @@ class _AuthScreenState extends State<AuthScreen> {
     }
 
     if (mounted) setState(() => _isLoading = false);
+  }
+
+  Future<void> _forgotPassword() async {
+    // Reaproveita o e-mail já digitado no formulário de login
+    _formKey.currentState?.save();
+    final sent = await showForgotPasswordDialog(context, initialEmail: _formData.email.trim());
+    if (!sent) return;
+    Get.snackbar(
+      'Verifique seu e-mail',
+      'Se o e-mail estiver cadastrado, você vai receber um link para criar uma nova senha. '
+          'O link vale por 15 minutos.',
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: Colors.green,
+      colorText: Colors.white,
+      duration: const Duration(seconds: 6),
+    );
   }
 
   @override
@@ -200,7 +217,7 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
         if (_formData.isLogin && label == 'senha')
           TextButton(
-            onPressed: () {},
+            onPressed: _isLoading ? null : _forgotPassword,
             child: Text(
               'Esqueceu a senha?',
               style: TextStyle(color: Theme.of(context).primaryColor),

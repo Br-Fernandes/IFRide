@@ -32,11 +32,11 @@ class CitySelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final spacing = MediaQuery.of(context).size.height * 0.025;
+    const spacing = 16.0;
     final hasValue = value != null;
 
     return Padding(
-      padding: EdgeInsets.only(bottom: spacing * 1.5),
+      padding: const EdgeInsets.only(bottom: spacing * 1.5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -44,7 +44,7 @@ class CitySelector extends StatelessWidget {
             label,
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
-          SizedBox(height: spacing * 0.6),
+          const SizedBox(height: spacing * 0.6),
           GestureDetector(
             onTap: () => _openSheet(context),
             child: Container(

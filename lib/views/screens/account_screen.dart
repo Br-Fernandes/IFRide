@@ -102,32 +102,38 @@ class _AccountScreenState extends State<AccountScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AutoSizeText(
-                        user.name,
-                        maxFontSize: 25,
-                        minFontSize: 17,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      AutoSizeText(
-                        _roleLabel(user.role),
-                        maxFontSize: 16,
-                        minFontSize: 12,
-                        style: TextStyle(
-                          color: _roleColor(user.role),
-                          fontWeight: FontWeight.bold,
+                  // Expanded: nomes longos quebram linha em vez de empurrar o avatar
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AutoSizeText(
+                          user.name,
+                          maxFontSize: 25,
+                          minFontSize: 17,
+                          maxLines: 3,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
                         ),
-                      ),
-                      AutoSizeText(
-                        user.email,
-                        maxFontSize: 13,
-                        minFontSize: 10,
-                        style: const TextStyle(color: Colors.grey),
-                      ),
-                    ],
+                        AutoSizeText(
+                          _roleLabel(user.role),
+                          maxFontSize: 16,
+                          minFontSize: 12,
+                          style: TextStyle(
+                            color: _roleColor(user.role),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        AutoSizeText(
+                          user.email,
+                          maxFontSize: 13,
+                          minFontSize: 10,
+                          maxLines: 2,
+                          style: const TextStyle(color: Colors.grey),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(width: 12),
                   CircleAvatar(
                     radius: Get.height * 0.05,
                     backgroundColor: Colors.grey.shade200,
@@ -248,15 +254,18 @@ class _DriverApplicationCard extends StatelessWidget {
             children: [
               Icon(info.icon, color: info.color, size: 18),
               const SizedBox(width: 8),
-              Text(
-                'Solicitação de Motorista',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 13,
-                  color: info.color,
+              Expanded(
+                child: Text(
+                  'Solicitação de Motorista',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                    color: info.color,
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(

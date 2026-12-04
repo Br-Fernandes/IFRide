@@ -60,7 +60,9 @@ class _ValueInputSheet extends StatelessWidget {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
-      child: Column(
+      // Rola em telas baixas (ex.: celular na horizontal)
+      child: SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           // Handle bar
@@ -120,6 +122,7 @@ class _ValueInputSheet extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

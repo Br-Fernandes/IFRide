@@ -74,7 +74,9 @@ class VehicleScreen extends StatelessWidget {
             borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-          child: Form(
+          // Rola quando o teclado deixa pouco espaço
+          child: SingleChildScrollView(
+            child: Form(
             key: formKey,
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -170,6 +172,7 @@ class VehicleScreen extends StatelessWidget {
                     )),
               ],
             ),
+          ),
           ),
         ),
       ),

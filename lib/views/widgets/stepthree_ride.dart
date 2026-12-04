@@ -272,6 +272,7 @@ class _DayCard extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
+        scrollable: true,
         title: const Text("Definir valor"),
         content: TextField(
           controller: textController,

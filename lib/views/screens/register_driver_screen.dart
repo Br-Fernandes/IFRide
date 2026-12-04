@@ -20,33 +20,47 @@ class RegisterDriverScreen extends StatelessWidget {
       body: SafeArea(
         child: Form(
           key: _formKey,
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: size.width * 0.06,
-              vertical: size.height * 0.025,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(),
-                SizedBox(height: size.height * 0.03),
-                _buildInfoCard(),
-                SizedBox(height: size.height * 0.025),
-                _buildSectionTitle('Dados da Habilitação'),
-                const SizedBox(height: 12),
-                _buildCnhField(),
-                const SizedBox(height: 12),
-                _buildCnhSecurityNumberField(),
-                const SizedBox(height: 12),
-                _buildCategoryDropdown(context, primaryColor),
-                const SizedBox(height: 12),
-                _buildExpirationPicker(context, primaryColor),
-                const Spacer(),
-                _buildCheckStatusButton(context, primaryColor),
-                const SizedBox(height: 10),
-                _buildSubmitButton(context, primaryColor),
-              ],
-            ),
+          // Rola quando não cabe; quando cabe, os botões ficam no rodapé
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final padding = EdgeInsets.symmetric(
+                horizontal: size.width * 0.06,
+                vertical: 20,
+              );
+              return SingleChildScrollView(
+                padding: padding,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight - padding.vertical).clamp(0, double.infinity),
+                  ),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHeader(),
+                        const SizedBox(height: 24),
+                        _buildInfoCard(),
+                        const SizedBox(height: 20),
+                        _buildSectionTitle('Dados da Habilitação'),
+                        const SizedBox(height: 12),
+                        _buildCnhField(),
+                        const SizedBox(height: 12),
+                        _buildCnhSecurityNumberField(),
+                        const SizedBox(height: 12),
+                        _buildCategoryDropdown(context, primaryColor),
+                        const SizedBox(height: 12),
+                        _buildExpirationPicker(context, primaryColor),
+                        const SizedBox(height: 24),
+                        const Spacer(),
+                        _buildCheckStatusButton(context, primaryColor),
+                        const SizedBox(height: 10),
+                        _buildSubmitButton(context, primaryColor),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ),
@@ -61,18 +75,20 @@ class RegisterDriverScreen extends StatelessWidget {
           child: const Icon(Icons.arrow_back_ios_new, size: 20),
         ),
         const SizedBox(width: 12),
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Tornar-se Motorista',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            Text(
-              'Envie sua solicitação para análise',
-              style: TextStyle(fontSize: 12, color: Colors.black45),
-            ),
-          ],
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tornar-se Motorista',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              Text(
+                'Envie sua solicitação para análise',
+                style: TextStyle(fontSize: 12, color: Colors.black45),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -166,15 +182,17 @@ class RegisterDriverScreen extends StatelessWidget {
               children: [
                 Icon(Icons.calendar_today_outlined, size: 20, color: Colors.black54),
                 const SizedBox(width: 12),
-                Text(
-                  controller.cnhExpiration.value == null
-                      ? 'Validade da CNH *'
-                      : controller.formattedExpiration,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: controller.cnhExpiration.value == null
-                        ? Colors.black54
-                        : Colors.black87,
+                Expanded(
+                  child: Text(
+                    controller.cnhExpiration.value == null
+                        ? 'Validade da CNH *'
+                        : controller.formattedExpiration,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: controller.cnhExpiration.value == null
+                          ? Colors.black54
+                          : Colors.black87,
+                    ),
                   ),
                 ),
               ],

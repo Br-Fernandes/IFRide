@@ -12,9 +12,9 @@ class NextStepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.065,
-      width: MediaQuery.of(context).size.width * 0.4,
+    // Tamanho fixo: proporcional à tela ficava minúsculo na horizontal
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52, minWidth: 160),
       child: ElevatedButton(
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.all(

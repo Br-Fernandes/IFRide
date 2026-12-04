@@ -926,7 +926,7 @@ class _RouteCard extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 20),
           const SizedBox(width: 10),
-          Text(label, style: const TextStyle(fontSize: 14)),
+          Expanded(child: Text(label, style: const TextStyle(fontSize: 14))),
         ],
       ),
     );
@@ -958,9 +958,11 @@ class _DetailsCard extends StatelessWidget {
               const Icon(Icons.directions_car_outlined,
                   size: 18, color: Colors.black54),
               const SizedBox(width: 8),
-              Text(
-                  '${ride.vehicle.model} • ${ride.vehicle.plate} • ${ride.vehicle.color}',
-                  style: const TextStyle(fontSize: 14)),
+              Expanded(
+                child: Text(
+                    '${ride.vehicle.model} • ${ride.vehicle.plate} • ${ride.vehicle.color}',
+                    style: const TextStyle(fontSize: 14)),
+              ),
             ],
           ),
         ],

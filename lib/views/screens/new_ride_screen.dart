@@ -17,18 +17,17 @@ class NewRideScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final padding = MediaQuery.of(context).size;
+    final size = MediaQuery.sizeOf(context);
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Padding(
-        padding: EdgeInsets.symmetric(
-          horizontal: padding.width * 0.05,
-          vertical: padding.height * 0.05,
+      body: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: size.width * 0.05, vertical: 16),
+          child: Obx(() => IndexedStack(
+            index: controller.stepIndex.value,
+            children: [_stepOne, _stepTwo, _stepThree],
+          )),
         ),
-        child: Obx(() => IndexedStack(
-          index: controller.stepIndex.value,
-          children: [_stepOne, _stepTwo, _stepThree],
-        )),
       ),
     );
   }

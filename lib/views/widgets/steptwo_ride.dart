@@ -11,14 +11,21 @@ class SteptwoRide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          RideCard(),
-          NextStepButton(),
-        ],
+    // Distribui o espaço quando cabe; rola quando não cabe
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const RideCard(),
+              const SizedBox(height: 20),
+              NextStepButton(),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -29,26 +36,31 @@ class RideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
+    const gap = SizedBox(height: 24);
 
-    return Material(
-      elevation: 8,
-      color: const Color(0xFFE8E7E7),
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: Container(
-        height: size.height * 0.75,
-        width: size.width * 0.8,
-        decoration: BoxDecoration(border: Border.all(color: Colors.black12)),
+    // Altura definida pelo conteúdo (antes era 75% da tela, fixo)
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: Material(
+        elevation: 8,
+        color: const Color(0xFFE8E7E7),
+        borderRadius: BorderRadius.circular(20),
+        clipBehavior: Clip.antiAlias,
         child: Container(
-          padding: EdgeInsets.only(bottom: size.height * 0.05),
+          width: double.infinity,
+          decoration: BoxDecoration(border: Border.all(color: Colors.black12)),
+          padding: const EdgeInsets.only(bottom: 28),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisSize: MainAxisSize.min,
             children: [
               const _CardHeader(),
+              gap,
               _DateSelector(),
+              gap,
               TimeSelector(),
+              gap,
               PassengerSelector(),
+              gap,
               ValueDisplay(),
             ],
           ),
@@ -64,7 +76,7 @@ class _CardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: MediaQuery.of(context).size.height * 0.08,
+      height: 56,
       width: double.infinity,
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(width: 1)),
@@ -96,7 +108,7 @@ class _DateSelector extends StatelessWidget {
             GestureDetector(
               onTap: () => controller.selectDate(context),
               child: Container(
-                height: MediaQuery.of(context).size.height * 0.065,
+                height: 52,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 decoration: BoxDecoration(
                   color: Theme.of(context).canvasColor,

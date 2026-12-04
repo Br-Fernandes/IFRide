@@ -56,6 +56,8 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
     final primaryColor = Theme.of(context).primaryColor;
 
     return AlertDialog(
+      // Rola quando o teclado deixa pouco espaço
+      scrollable: true,
       title: const Text('Recuperar senha'),
       content: Form(
         key: _formKey,

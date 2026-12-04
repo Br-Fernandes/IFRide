@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Necessária para o APK de release acessar a API (debug/profile já têm a sua) -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="if_ride"
         android:name="${applicationName}"

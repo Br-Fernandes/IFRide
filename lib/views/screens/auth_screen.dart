@@ -69,43 +69,63 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    const verticalPadding = 24.0;
+    const fieldGap = SizedBox(height: 16);
+
     return Scaffold(
-      body: Container(
-        color: Colors.white,
-        padding: EdgeInsets.symmetric(
-          vertical: MediaQuery.of(context).size.height * 0.04,
-          horizontal: 25,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _formData.isLogin ? 'Entrar' : 'Cadastrar',
-              style: const TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
-            ),
-            Form(
-              key: _formKey,
-              child: SizedBox(
-                height: _formData.isSignup
-                    ? MediaQuery.of(context).size.height * 0.60
-                    : MediaQuery.of(context).size.height * 0.30,
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        // Rola quando não cabe (teclado aberto, tela pequena, fonte grande);
+        // quando cabe, ocupa a tela toda com título no topo e o "Clique aqui" no rodapé.
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(vertical: verticalPadding, horizontal: 25),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (constraints.maxHeight - verticalPadding * 2).clamp(0, double.infinity),
+              ),
+              child: IntrinsicHeight(
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (_formData.isSignup) _nameField(context),
-                    if (_formData.isSignup) _documentField(context),
-                    if (_formData.isSignup) _birthDateField(context),
-                    _emailField(context),
-                    _passwordField(context, 'senha'),
-                    if (_formData.isSignup) _passwordField(context, 'confirmar senha'),
-                    _submitButton(context),
+                    Text(
+                      _formData.isLogin ? 'Entrar' : 'Cadastrar',
+                      style: const TextStyle(fontSize: 27, fontWeight: FontWeight.bold),
+                    ),
+                    const Spacer(),
+                    const SizedBox(height: 24),
+                    Form(
+                      key: _formKey,
+                      child: Column(
+                        children: [
+                          if (_formData.isSignup) ...[
+                            _nameField(context),
+                            fieldGap,
+                            _documentField(context),
+                            fieldGap,
+                            _birthDateField(context),
+                            fieldGap,
+                          ],
+                          _emailField(context),
+                          fieldGap,
+                          _passwordField(context, 'senha'),
+                          if (_formData.isSignup) ...[
+                            fieldGap,
+                            _passwordField(context, 'confirmar senha'),
+                          ],
+                          const SizedBox(height: 24),
+                          _submitButton(context),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    const Spacer(),
+                    SizedBox(width: double.infinity, child: _toggleAuthMode()),
                   ],
                 ),
               ),
             ),
-            _toggleAuthMode(),
-          ],
+          ),
         ),
       ),
     );
@@ -228,8 +248,9 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _submitButton(BuildContext context) {
+    // Altura fixa: proporcional à tela ficava minúsculo na horizontal
     return SizedBox(
-      height: MediaQuery.of(context).size.height * 0.065,
+      height: 52,
       width: double.infinity,
       child: ElevatedButton(
         style: ElevatedButton.styleFrom(
@@ -245,8 +266,10 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _toggleAuthMode() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    // Wrap: com fonte grande, o botão desce para a linha de baixo em vez de estourar
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         Text(
           _formData.isSignup ? 'Já possui uma conta? ' : 'Ainda não tem uma conta? ',

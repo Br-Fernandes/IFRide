@@ -19,8 +19,8 @@ class TimeSelector extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Container(
-              height: MediaQuery.of(context).size.height * 0.07,
-              width: MediaQuery.of(context).size.width * 0.4,
+              height: 56,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               decoration: BoxDecoration(
                 color: Theme.of(context).canvasColor,
                 borderRadius: BorderRadius.circular(45),
@@ -32,9 +32,10 @@ class TimeSelector extends StatelessWidget {
                   side: const BorderSide(width: 3, color: Colors.black),
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.watch_later_outlined, size: 45.0),
+                    const Icon(Icons.watch_later_outlined, size: 36.0),
                     const SizedBox(width: 8),
                     Text(
                       controller.formattedTime,

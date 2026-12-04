@@ -10,7 +10,9 @@ class PassengerSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
+    // Tamanhos fixos: proporcionais à tela ficavam desproporcionais na horizontal
+    const boxHeight = 56.0;
+    const buttonSize = 40.0;
 
     return Obx(() {
       return Column(
@@ -24,26 +26,26 @@ class PassengerSelector extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                height: size.height * 0.07,
-                width: size.width * 0.3,
+                height: boxHeight,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(45),
                   color: Theme.of(context).canvasColor,
                 ),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.person, size: Get.height * 0.06),
+                    const Icon(Icons.person, size: 36),
+                    const SizedBox(width: 8),
                     Text(
                       controller.passengerCount.value.toString(),
                       style: const TextStyle(fontSize: 25),
                     ),
-                    const SizedBox(),
+                    const SizedBox(width: 8),
                   ],
                 ),
               ),
-              SizedBox(width: size.width * 0.05),
+              const SizedBox(width: 16),
               Column(
                 children: [
                   InkWell(
@@ -51,8 +53,8 @@ class PassengerSelector extends StatelessWidget {
                         ? controller.increment 
                         : null,
                     child: Container(
-                      height: Get.height * 0.06,
-                      width: Get.height * 0.06,
+                      height: buttonSize,
+                      width: buttonSize,
                       decoration: BoxDecoration(
                         color: controller.canIncrement
                             ? Theme.of(context).canvasColor
@@ -67,14 +69,14 @@ class PassengerSelector extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 10),
                   InkWell(
-                    onTap: controller.canDecrement 
-                        ? controller.decrement 
+                    onTap: controller.canDecrement
+                        ? controller.decrement
                         : null,
                     child: Container(
-                      height: Get.height * 0.06,
-                      width: Get.height * 0.06,
+                      height: buttonSize,
+                      width: buttonSize,
                       decoration: BoxDecoration(
                         color: controller.canDecrement
                             ? const Color.fromARGB(255, 191, 236, 106)

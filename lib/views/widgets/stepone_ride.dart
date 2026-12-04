@@ -14,41 +14,49 @@ class StepOneRide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final padding = MediaQuery.of(context).size;
-
-    return Obx(() => Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CitySelector(
-              label: "De onde você vai sair?",
-              hint: "Selecione a cidade",
-              value: controller.fromCity.value,
-              onChanged: (v) => controller.fromCity.value = v,
-            ),
-            CitySelector(
-              label: "Para onde você vai?",
-              hint: "Selecione a cidade",
-              value: controller.toCity.value,
-              onChanged: (v) => controller.toCity.value = v,
-            ),
-            SizedBox(height: padding.height * 0.02),
-            _buildVehicleSelector(context),
-            SizedBox(height: padding.height * 0.02),
-            Row(
-              children: [
-                Switch(
-                  value: controller.isRecurring.value,
-                  activeThumbColor: Theme.of(context).primaryColor,
-                  onChanged: (v) => controller.isRecurring.value = v,
-                ),
-                const Text("Carona Recorrente", style: TextStyle(fontSize: 16)),
-              ],
-            ),
-            SizedBox(height: padding.height * 0.03),
-            Center(child: NextStepButton()),
-          ],
-        ));
+    // Centralizado quando cabe; rola quando não cabe (tela pequena, horizontal)
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Obx(() => Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CitySelector(
+                    label: "De onde você vai sair?",
+                    hint: "Selecione a cidade",
+                    value: controller.fromCity.value,
+                    onChanged: (v) => controller.fromCity.value = v,
+                  ),
+                  CitySelector(
+                    label: "Para onde você vai?",
+                    hint: "Selecione a cidade",
+                    value: controller.toCity.value,
+                    onChanged: (v) => controller.toCity.value = v,
+                  ),
+                  const SizedBox(height: 12),
+                  _buildVehicleSelector(context),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Switch(
+                        value: controller.isRecurring.value,
+                        activeThumbColor: Theme.of(context).primaryColor,
+                        onChanged: (v) => controller.isRecurring.value = v,
+                      ),
+                      const Expanded(
+                        child: Text("Carona Recorrente", style: TextStyle(fontSize: 16)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+                  Center(child: NextStepButton()),
+                ],
+              )),
+        ),
+      ),
+    );
   }
 
   Widget _buildVehicleSelector(BuildContext context) {
@@ -128,7 +136,8 @@ class StepOneRide extends StatelessWidget {
             const Text('Selecione o veículo',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
-            Obx(() {
+            // Flexible: com muitos veículos a lista rola em vez de estourar o menu
+            Flexible(child: Obx(() {
               if (vehicleCtrl.isLoading.value) {
                 return const Padding(
                   padding: EdgeInsets.all(24),
@@ -171,7 +180,7 @@ class StepOneRide extends StatelessWidget {
                   );
                 },
               );
-            }),
+            })),
           ],
         ),
       ),

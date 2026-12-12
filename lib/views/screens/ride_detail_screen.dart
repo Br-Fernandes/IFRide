@@ -153,7 +153,15 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
   Future<void> _doRequestSeat(String rideId, String pickupPoint) async {
     setState(() => _isRequesting = true);
     try {
-      await _rideService.requestSeat(rideId, pickupPoint);
+      final participation = await _rideService.requestSeat(rideId, pickupPoint);
+      if (!mounted) return;
+      // Atualiza a tela para o estado "PENDING" (banner + botão cancelar).
+      // Não chamar Get.back() aqui: no GetX 4, com snackbar aberto ele só
+      // fecha o snackbar, que sumia na hora sem o usuário ver.
+      setState(() {
+        _participationStatus = participation.status;
+        _participationId = participation.id;
+      });
       Get.snackbar(
         'Solicitação enviada!',
         'Aguarde o motorista aceitar sua entrada.',
@@ -161,7 +169,6 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
         backgroundColor: Colors.green.shade600,
         colorText: Colors.white,
       );
-      Get.back();
     } catch (e) {
       Get.snackbar(
         'Erro',

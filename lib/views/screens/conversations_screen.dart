@@ -91,7 +91,8 @@ class _ConversationTile extends StatelessWidget {
         isDriver ? conversation.passengerName : conversation.driverName;
     final otherId =
         isDriver ? conversation.passengerId : conversation.driverId;
-    final roleLabel = isDriver ? 'Motorista' : 'Passageiro';
+    // Rótulo descreve o OUTRO participante (cujo nome é exibido)
+    final roleLabel = isDriver ? 'Passageiro' : 'Motorista';
 
     return ListTile(
       contentPadding:

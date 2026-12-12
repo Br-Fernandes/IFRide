@@ -84,7 +84,7 @@ class RideService {
     throw Exception(_errorMessage(response, 'Erro ao buscar suas participações.'));
   }
 
-  Future<void> requestSeat(String rideId, String pickupPoint) async {
+  Future<RideParticipantResponse> requestSeat(String rideId, String pickupPoint) async {
     final url = Uri.parse('$baseUrl/v1/rides/$rideId/request-seat');
     final response = await http.post(
       url,
@@ -93,7 +93,9 @@ class RideService {
     );
 
     if (!guardResponse(response)) throw Exception('Sessão expirada.');
-    if (response.statusCode == 201 || response.statusCode == 200) return;
+    if (response.statusCode == 201 || response.statusCode == 200) {
+      return RideParticipantResponse.fromJson(jsonDecode(response.body));
+    }
     throw Exception(_errorMessage(response, 'Não foi possível solicitar a vaga.'));
   }
 

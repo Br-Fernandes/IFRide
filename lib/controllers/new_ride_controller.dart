@@ -120,10 +120,7 @@ class NewRideController extends GetxController {
         return null;
       case 1:
         if (departureDate.value == null) return 'Selecione a data de partida.';
-        final price = Get.isRegistered<ValueController>()
-            ? Get.find<ValueController>().cents
-            : 0;
-        if (price == 0) return 'Informe o valor da carona.';
+        // Valor 0 é permitido: carona gratuita.
         return null;
       case 2:
         if (!weekDays.any((d) => d.enabled.value)) return 'Selecione ao menos um dia da semana.';

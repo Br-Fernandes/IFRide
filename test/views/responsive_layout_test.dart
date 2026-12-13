@@ -267,8 +267,8 @@ final _scenarios = <_Scenario>[
   _Scenario('Janela: valor da carona', () => NewRideScreen(), afterPump: (t) async {
     Get.find<NewRideController>().stepIndex.value = 1;
     await t.pumpAndSettle();
-    await t.ensureVisible(find.text('Valor:'));
-    await t.tap(find.text('Valor:'));
+    await t.ensureVisible(find.byKey(const Key('ride_price_value')));
+    await t.tap(find.byKey(const Key('ride_price_value')));
     await t.pumpAndSettle();
   }),
   _Scenario('Janela: adicionar veículo', () => VehicleScreen(), afterPump: (t) async {

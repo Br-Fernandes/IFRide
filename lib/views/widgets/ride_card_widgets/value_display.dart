@@ -12,7 +12,7 @@ class ValueDisplay extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _ValueInputSheet(controller: controller),
+      builder: (_) => ValueInputSheet(controller: controller),
     );
   }
 
@@ -45,8 +45,8 @@ class ValueDisplay extends StatelessWidget {
   }
 }
 
-class _ValueInputSheet extends StatelessWidget {
-  const _ValueInputSheet({required this.controller});
+class ValueInputSheet extends StatelessWidget {
+  const ValueInputSheet({super.key, required this.controller});
 
   final ValueController controller;
 

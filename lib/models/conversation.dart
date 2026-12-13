@@ -30,6 +30,24 @@ class Conversation {
         (driverId == otherUserId || passengerId == otherUserId);
   }
 
+  Conversation copyWith({
+    String? lastMessage,
+    DateTime? lastMessageAt,
+  }) {
+    return Conversation(
+      id: id,
+      rideId: rideId,
+      driverId: driverId,
+      driverName: driverName,
+      passengerId: passengerId,
+      passengerName: passengerName,
+      lastMessage: lastMessage ?? this.lastMessage,
+      lastMessageAt: lastMessageAt ?? this.lastMessageAt,
+      createdAt: createdAt,
+      isBlocked: isBlocked,
+    );
+  }
+
   factory Conversation.fromJson(Map<String, dynamic> json) {
     return Conversation(
       id: json['id'] as String,

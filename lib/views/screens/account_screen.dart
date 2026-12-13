@@ -36,10 +36,14 @@ class _AccountScreenState extends State<AccountScreen> {
     setState(() => _loadingApplication = true);
     try {
       final app = await _driverService.getMyApplication();
-      setState(() => _application = app);
+      if (!mounted) return; // tela pode ter sido descartada ao trocar de aba
+      setState(() {
+        _application = app;
+        _loadingApplication = false;
+      });
     } catch (_) {
       // 404 = nunca solicitou; outros erros silenciados
-    } finally {
+      if (!mounted) return;
       setState(() => _loadingApplication = false);
     }
   }
@@ -50,7 +54,7 @@ class _AccountScreenState extends State<AccountScreen> {
       await _authService.deleteAccount();
       await _authController.logout();
     } catch (e) {
-      setState(() => _isDeletingAccount = false);
+      if (mounted) setState(() => _isDeletingAccount = false);
       Get.snackbar(
         'Erro ao excluir conta',
         e.toString().replaceAll('Exception: ', ''),

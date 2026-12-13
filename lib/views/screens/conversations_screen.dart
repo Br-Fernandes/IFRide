@@ -31,11 +31,17 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     });
     try {
       final data = await _chatService.getConversations();
-      setState(() => _conversations = data);
+      if (!mounted) return; // tela pode ter sido descartada ao trocar de aba
+      setState(() {
+        _conversations = data;
+        _isLoading = false;
+      });
     } catch (e) {
-      setState(() => _error = e.toString().replaceAll('Exception: ', ''));
-    } finally {
-      setState(() => _isLoading = false);
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString().replaceAll('Exception: ', '');
+        _isLoading = false;
+      });
     }
   }
 

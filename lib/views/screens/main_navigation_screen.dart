@@ -56,6 +56,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     if (index == 1) {
       // Antes de decidir, verifica se o role foi atualizado no backend
       await _authController.refreshRoleFromBackend();
+      if (!mounted) return; // ex.: logout durante a verificação
 
       if (!_authController.isDriver && !_authController.isAdmin) {
         Get.to(() => RegisterDriverScreen());

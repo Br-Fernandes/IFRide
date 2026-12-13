@@ -188,7 +188,7 @@ class _AuthScreenState extends State<AuthScreen> {
       initialDatePickerMode: DatePickerMode.year,
       helpText: 'Data de nascimento',
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     setState(() {
       _birthDate = picked;
       _birthDateController.text =

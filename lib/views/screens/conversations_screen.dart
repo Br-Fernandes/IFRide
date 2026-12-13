@@ -21,13 +21,89 @@ class ConversationsScreen extends StatefulWidget {
 class _ConversationsScreenState extends State<ConversationsScreen> {
   final _chatService = ChatService();
   List<Conversation> _conversations = [];
+  final Map<(String, String), ChatMessage> _latestMessages = {};
+  late final StreamSubscription<ChatMessage> _messageSubscription;
   bool _isLoading = false;
   String? _error;
 
   @override
   void initState() {
     super.initState();
+    _messageSubscription =
+        Get.find<GlobalChatController>().messages.listen(_handleIncomingMessage);
     _loadConversations();
+  }
+
+  @override
+  void dispose() {
+    unawaited(_messageSubscription.cancel());
+    super.dispose();
+  }
+
+  void _handleIncomingMessage(ChatMessage message) {
+    final userId = Get.find<AuthController>().currentUser.value?.id;
+    if (userId == null || userId.isEmpty) return;
+
+    final String otherUserId;
+    if (message.senderId == userId) {
+      otherUserId = message.recipientId;
+    } else if (message.recipientId == userId) {
+      otherUserId = message.senderId;
+    } else {
+      return;
+    }
+
+    final key = (message.rideId, otherUserId);
+    final previous = _latestMessages[key];
+    if (previous != null && previous.timestamp.isAfter(message.timestamp)) return;
+    _latestMessages[key] = message;
+
+    final index = _conversations.indexWhere(
+      (conversation) =>
+          conversation.isWith(
+            rideId: message.rideId,
+            otherUserId: otherUserId,
+          ) &&
+          (conversation.driverId == userId ||
+              conversation.passengerId == userId),
+    );
+    if (index == -1 || !mounted) return;
+
+    setState(() {
+      _conversations[index] = _conversations[index].copyWith(
+        lastMessage: message.content,
+        lastMessageAt: message.timestamp,
+      );
+    });
+  }
+
+  List<Conversation> _mergeLiveMessages(
+    List<Conversation> conversations,
+    String? userId,
+  ) {
+    if (userId == null || userId.isEmpty) return conversations;
+
+    return conversations.map((conversation) {
+      final String otherUserId;
+      if (conversation.driverId == userId) {
+        otherUserId = conversation.passengerId;
+      } else if (conversation.passengerId == userId) {
+        otherUserId = conversation.driverId;
+      } else {
+        return conversation;
+      }
+
+      final message = _latestMessages[(conversation.rideId, otherUserId)];
+      if (message == null ||
+          (conversation.lastMessageAt != null &&
+              conversation.lastMessageAt!.isAfter(message.timestamp))) {
+        return conversation;
+      }
+      return conversation.copyWith(
+        lastMessage: message.content,
+        lastMessageAt: message.timestamp,
+      );
+    }).toList();
   }
 
   Future<void> _loadConversations() async {
@@ -38,11 +114,13 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
     try {
       final data = await _chatService.getConversations();
       if (!mounted) return; // tela pode ter sido descartada ao trocar de aba
+      final currentUserId = Get.find<AuthController>().currentUser.value?.id;
+      final conversations = _mergeLiveMessages(data, currentUserId);
       setState(() {
-        _conversations = data;
+        _conversations = conversations;
         _isLoading = false;
       });
-      unawaited(_loadUnreadCounts(data));
+      unawaited(_loadUnreadCounts(conversations));
     } catch (e) {
       if (!mounted) return;
       setState(() {

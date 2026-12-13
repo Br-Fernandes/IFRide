@@ -35,6 +35,7 @@ class ChatService {
 
   final _storage = const FlutterSecureStorage();
   StompClient? _stompClient;
+  int _connectionGeneration = 0;
 
   Future<String?> _getToken() => _storage.read(key: 'jwt_token');
 
@@ -42,25 +43,23 @@ class ChatService {
   ///
   /// A API entrega nessa fila todas as mensagens privadas do usuário (de
   /// qualquer carona e com qualquer pessoa), inclusive o eco das que ele
-  /// enviou — quem chama deve filtrar pela conversa que está aberta.
+  /// enviou. A conexão deve ser mantida pelo controlador global do chat.
   Future<void> connect({
-    required String rideId,
     required void Function(ChatMessage message) onMessage,
     required void Function() onConnected,
     required void Function(String error) onError,
   }) async {
+    final generation = ++_connectionGeneration;
     if (mockMode) {
       _mockOnMessage = onMessage;
       Future.delayed(const Duration(milliseconds: 500), () {
-        onConnected();
-        Future.delayed(const Duration(seconds: 1), () {
-          onMessage(_mockMessage(rideId, 'Olá! Sou o usuário fantasma 👻'));
-        });
+        if (generation == _connectionGeneration) onConnected();
       });
       return;
     }
 
     final token = await _getToken();
+    if (generation != _connectionGeneration) return;
     if (token == null) {
       onError('Token não encontrado. Faça login novamente.');
       return;
@@ -72,6 +71,7 @@ class ChatService {
         url: '$_wsUrl?token=$token',
         webSocketConnectHeaders: gatewayHeaders,
         onConnect: (frame) {
+          if (generation != _connectionGeneration) return;
           onConnected();
           _stompClient!.subscribe(
             // O backend envia com convertAndSendToUser(email, "/queue/messages")
@@ -86,8 +86,14 @@ class ChatService {
             },
           );
         },
-        onStompError: (frame) => onError(frame.body ?? 'Erro STOMP'),
-        onWebSocketError: (error) => onError(error.toString()),
+        onStompError: (frame) {
+          if (generation == _connectionGeneration) {
+            onError(frame.body ?? 'Erro STOMP');
+          }
+        },
+        onWebSocketError: (error) {
+          if (generation == _connectionGeneration) onError(error.toString());
+        },
         onDisconnect: (_) {},
         reconnectDelay: const Duration(seconds: 5),
       ),
@@ -217,14 +223,22 @@ class ChatService {
   Future<void> markAsRead(String messageId) async {
     final token = await _getToken();
     if (token == null) return;
-    await http.put(
+    final response = await http.put(
       Uri.parse('$_baseUrl/v1/chat/messages/$messageId/read'),
       headers: {...gatewayHeaders, 'Authorization': 'Bearer $token'},
     );
+    if (!guardResponse(response)) throw Exception('Sessão expirada.');
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(
+        apiErrorMessage(response, 'Erro ao marcar mensagem como lida.'),
+      );
+    }
   }
 
   void disconnect() {
+    _connectionGeneration++;
     _stompClient?.deactivate();
     _stompClient = null;
+    _mockOnMessage = null;
   }
 }

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:if_ride/controllers/auth_controller.dart';
+import 'package:if_ride/controllers/global_chat_controller.dart';
 import 'package:if_ride/models/conversation.dart';
 import 'package:if_ride/services/chat_service.dart';
 import 'package:if_ride/views/screens/chat_screen.dart';
+import 'package:if_ride/views/widgets/unread_badge.dart';
 
 class ConversationsScreen extends StatefulWidget {
   const ConversationsScreen({super.key});
@@ -90,6 +92,7 @@ class _ConversationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final authController = Get.find<AuthController>();
     final currentUserId = authController.currentUser.value?.id ?? '';
+    final chatController = Get.find<GlobalChatController>();
     final primaryColor = Theme.of(context).primaryColor;
 
     final isDriver = conversation.driverId == currentUserId;
@@ -162,6 +165,13 @@ class _ConversationTile extends StatelessWidget {
           ],
         ),
       ),
+      trailing: Obx(() {
+        final count = chatController.unreadCountFor(
+          rideId: conversation.rideId,
+          otherUserId: otherId,
+        );
+        return count > 0 ? UnreadBadge(count: count) : const SizedBox.shrink();
+      }),
       onTap: () => Get.to(() => ChatScreen(
             rideId: conversation.rideId,
             recipientId: otherId,

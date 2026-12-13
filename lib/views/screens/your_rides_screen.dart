@@ -45,18 +45,25 @@ class _YourRidesScreenState extends State<YourRidesScreen>
     super.dispose();
   }
 
+  // As chamadas abaixo checam `mounted` depois de cada await: a tela vive num
+  // PageView sem keep-alive, então ela pode ser descartada (troca de aba,
+  // logout) enquanto a requisição ainda está em andamento.
   Future<void> _loadPassengerRides() async {
     setState(() { _isLoadingPassenger = true; _passengerError = null; });
     try {
       final rides = await _rideService.getMyPassengerRides();
-      setState(() => _passengerRides = rides);
+      if (!mounted) return;
+      setState(() {
+        _passengerRides = rides;
+        _isLoadingPassenger = false;
+      });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _passengerRides = [];
         _passengerError = e.toString().replaceAll('Exception: ', '');
+        _isLoadingPassenger = false;
       });
-    } finally {
-      setState(() => _isLoadingPassenger = false);
     }
   }
 
@@ -64,14 +71,18 @@ class _YourRidesScreenState extends State<YourRidesScreen>
     setState(() { _isLoadingDriver = true; _driverError = null; });
     try {
       final rides = await _rideService.getMyDriverRides();
-      setState(() => _driverRides = rides);
+      if (!mounted) return;
+      setState(() {
+        _driverRides = rides;
+        _isLoadingDriver = false;
+      });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _driverRides = [];
         _driverError = e.toString().replaceAll('Exception: ', '');
+        _isLoadingDriver = false;
       });
-    } finally {
-      setState(() => _isLoadingDriver = false);
     }
   }
 

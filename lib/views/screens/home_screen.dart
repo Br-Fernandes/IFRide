@@ -23,6 +23,41 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isLoading = false;
   String? _error;
 
+  // Solicitações ativas (PENDING/ACCEPTED) do usuário, indexadas pelo id da carona.
+  // Usado para abrir o detalhe já com o status, em vez do botão "Solicitar".
+  Map<String, RideParticipantResponse> _myParticipations = {};
+
+  static const _activeStatuses = {'PENDING', 'ACCEPTED'};
+
+  Future<void> _loadMyParticipations() async {
+    try {
+      final list = await _rideService.getMyPassengerRides();
+      final map = <String, RideParticipantResponse>{};
+      // A lista vem ordenada por requestedAt desc: a primeira de cada carona é a mais recente.
+      for (final p in list) {
+        final rideId = p.ride.id;
+        if (rideId == null || map.containsKey(rideId)) continue;
+        map[rideId] = p;
+      }
+      map.removeWhere((_, p) => !_activeStatuses.contains(p.status));
+      if (mounted) setState(() => _myParticipations = map);
+    } catch (_) {
+      // Não crítico: sem essa informação a lista continua funcionando como antes.
+    }
+  }
+
+  RideParticipantResponse? _participationFor(RideResponse ride) =>
+      ride.id == null ? null : _myParticipations[ride.id];
+
+  Future<void> _openRide(RideResponse ride) async {
+    await Get.to(() => RideDetailScreen(
+          ride: ride,
+          participation: _participationFor(ride),
+        ));
+    // O usuário pode ter solicitado ou cancelado na tela de detalhe.
+    _loadMyParticipations();
+  }
+
   Future<void> _searchRides({required String destination, String? origin}) async {
     setState(() {
       _isLoading = true;
@@ -31,12 +66,20 @@ class _HomeScreenState extends State<HomeScreen> {
       _selectedOrigin = origin;
     });
     try {
+      final participations = _loadMyParticipations();
       final results = await _rideService.searchRides(origin: origin, destination: destination);
-      setState(() => _rides = results);
+      await participations;
+      if (!mounted) return;
+      setState(() {
+        _rides = results;
+        _isLoading = false;
+      });
     } catch (e) {
-      setState(() => _error = e.toString().replaceAll('Exception: ', ''));
-    } finally {
-      setState(() => _isLoading = false);
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString().replaceAll('Exception: ', '');
+        _isLoading = false;
+      });
     }
   }
 
@@ -250,7 +293,8 @@ class _HomeScreenState extends State<HomeScreen> {
       separatorBuilder: (_, __) => const SizedBox(height: 12),
       itemBuilder: (_, i) => _RideCard(
         ride: _rides[i],
-        onTap: () => Get.to(() => RideDetailScreen(ride: _rides[i])),
+        participationStatus: _participationFor(_rides[i])?.status,
+        onTap: () => _openRide(_rides[i]),
       ),
     );
   }
@@ -296,9 +340,10 @@ class _OriginPickerSheet extends StatelessWidget {
 }
 
 class _RideCard extends StatelessWidget {
-  const _RideCard({required this.ride, required this.onTap});
+  const _RideCard({required this.ride, required this.onTap, this.participationStatus});
   final RideResponse ride;
   final VoidCallback onTap;
+  final String? participationStatus; // PENDING ou ACCEPTED, se o usuário já solicitou
 
   @override
   Widget build(BuildContext context) {
@@ -404,6 +449,10 @@ class _RideCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (participationStatus != null) ...[
+              const SizedBox(height: 10),
+              _ParticipationTag(status: participationStatus!),
+            ],
           ],
         ),
       ),
@@ -430,4 +479,34 @@ class _StatusInfo {
   final String label;
   final Color color;
   _StatusInfo(this.label, this.color);
+}
+
+class _ParticipationTag extends StatelessWidget {
+  const _ParticipationTag({required this.status});
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final accepted = status == 'ACCEPTED';
+    final color = accepted ? Colors.green.shade700 : Colors.orange.shade800;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(accepted ? Icons.check_circle_outline : Icons.schedule,
+              size: 14, color: color),
+          const SizedBox(width: 4),
+          Text(
+            accepted ? 'Vaga aceita' : 'Solicitada • aguardando motorista',
+            style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
 }

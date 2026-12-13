@@ -48,9 +48,13 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
     setState(() => _isLoadingParticipants = true);
     try {
       final list = await _rideService.getRideParticipants(widget.ride.id!);
-      setState(() => _participants = list);
+      if (!mounted) return;
+      setState(() {
+        _participants = list;
+        _isLoadingParticipants = false;
+      });
     } catch (_) {
-    } finally {
+      if (!mounted) return;
       setState(() => _isLoadingParticipants = false);
     }
   }

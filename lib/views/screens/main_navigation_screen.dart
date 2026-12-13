@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:if_ride/controllers/auth_controller.dart';
+import 'package:if_ride/controllers/global_chat_controller.dart';
 import 'package:if_ride/controllers/vehicle_controller.dart';
 import 'package:if_ride/views/screens/account_screen.dart';
 import 'package:if_ride/views/screens/conversations_screen.dart';
@@ -22,18 +23,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   final _pageController = PageController();
   late final AuthController _authController;
 
-  final _navItems = const [
-    BottomNavigationBarItem(icon: Icon(Icons.home_sharp), label: 'Início'),
-    BottomNavigationBarItem(icon: Icon(Icons.add_circle), label: 'Oferecer'),
-    BottomNavigationBarItem(icon: Icon(Icons.directions_car), label: 'Caronas'),
-    BottomNavigationBarItem(icon: Icon(Icons.message),label: 'Mensagens'),
-    BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Conta'),
-  ];
-
   @override
   void initState() {
     super.initState();
     _authController = Get.find<AuthController>();
+    Get.put(GlobalChatController());
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -41,6 +35,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
+    if (Get.isRegistered<GlobalChatController>()) {
+      Get.delete<GlobalChatController>();
+    }
     super.dispose();
   }
 
@@ -51,6 +48,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
       _authController.refreshRoleFromBackend();
     }
   }
+
 
   Future<void> _onTabTapped(int index) async {
     if (index == 1) {
@@ -95,7 +93,43 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
         final checking = _authController.isCheckingRole.value;
         return BottomNavigationBar(
           currentIndex: _currentIndex,
-          items: _navItems,
+          items: [
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.home_sharp),
+              label: 'Início',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.add_circle),
+              label: 'Oferecer',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.directions_car),
+              label: 'Caronas',
+            ),
+            BottomNavigationBarItem(
+              icon: Obx(() {
+                final count =
+                    Get.find<GlobalChatController>().totalUnreadCount;
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    const Icon(Icons.message),
+                    if (count > 0)
+                      Positioned(
+                        right: -10,
+                        top: -6,
+                        child: _NavigationUnreadBadge(count: count),
+                      ),
+                  ],
+                );
+              }),
+              label: 'Mensagens',
+            ),
+            const BottomNavigationBarItem(
+              icon: Icon(Icons.person),
+              label: 'Conta',
+            ),
+          ],
           type: BottomNavigationBarType.fixed,
           selectedItemColor: Theme.of(context).primaryColor,
           unselectedItemColor: Colors.grey,
@@ -106,6 +140,33 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
           onTap: checking ? null : _onTabTapped,
         );
       }),
+    );
+  }
+}
+
+class _NavigationUnreadBadge extends StatelessWidget {
+  const _NavigationUnreadBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      decoration: BoxDecoration(
+        color: Colors.red,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 9,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
     );
   }
 }

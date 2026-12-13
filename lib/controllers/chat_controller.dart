@@ -66,13 +66,22 @@ class ChatController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _loadHistory();
+    _connectWebSocket();
+    _loadAvailability();
+  }
+
+  // O controller é criado com Get.put dentro do build da ChatScreen. Zerar o
+  // badge no onInit alterava o unreadCounts (observado pelos badges da barra
+  // e da lista de conversas) durante o build: "setState() called during
+  // build". O onReady roda depois do primeiro frame.
+  @override
+  void onReady() {
+    super.onReady();
     _globalChatController.openConversation(
       rideId: rideId,
       otherUserId: recipientId,
     );
-    _loadHistory();
-    _connectWebSocket();
-    _loadAvailability();
   }
 
   @override

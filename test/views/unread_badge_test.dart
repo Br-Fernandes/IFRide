@@ -30,16 +30,39 @@ void main() {
     );
     expect(
       badge.decoration,
-      const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+      const BoxDecoration(
+        color: Colors.red,
+        borderRadius: BorderRadius.all(Radius.circular(9)),
+      ),
     );
-    expect(
-      tester.getSize(
-        find.descendant(
-          of: find.byType(UnreadBadge),
-          matching: find.byType(Container),
+    // A largura exata depende da fonte (no teste cada caractere tem a largura
+    // do tamanho da fonte); o que importa é o badge ficar compacto e não
+    // ocupar o espaço todo que o pai oferece.
+    final size = tester.getSize(
+      find.descendant(
+        of: find.byType(UnreadBadge),
+        matching: find.byType(Container),
+      ),
+    );
+    expect(size.height, 18);
+    expect(size.width, inInclusiveRange(18, 24));
+  });
+
+  testWidgets('fits in a ListTile trailing without taking the whole row',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: ListTile(
+            title: Text('Conversa'),
+            trailing: UnreadBadge(count: 120),
+          ),
         ),
       ),
-      const Size(18, 18),
     );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('99+'), findsOneWidget);
+    expect(tester.getSize(find.byType(UnreadBadge)).width, lessThan(60));
   });
 }

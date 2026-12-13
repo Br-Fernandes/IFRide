@@ -70,6 +70,8 @@ class ChatService {
         // Token enviado como query param — lido pelo JwtHandshakeInterceptor
         url: '$_wsUrl?token=$token',
         webSocketConnectHeaders: gatewayHeaders,
+        heartbeatOutgoing: const Duration(seconds: 10),
+        heartbeatIncoming: const Duration(seconds: 10),
         onConnect: (frame) {
           if (generation != _connectionGeneration) return;
           onConnected();

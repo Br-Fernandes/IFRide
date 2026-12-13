@@ -16,6 +16,17 @@ Map<String, dynamic> _json({Map<String, dynamic> extra = const {}}) => {
 
 void main() {
   group('Conversation.fromJson', () {
+    test('lê unreadCount do ConversationDTO', () {
+      expect(
+        Conversation.fromJson(_json(extra: {'unreadCount': 3})).unreadCount,
+        3,
+      );
+    });
+
+    test('usa zero quando unreadCount não é informado', () {
+      expect(Conversation.fromJson(_json()).unreadCount, 0);
+    });
+
     test('lê isBlocked do ConversationDTO', () {
       expect(Conversation.fromJson(_json(extra: {'isBlocked': true})).isBlocked, isTrue);
     });

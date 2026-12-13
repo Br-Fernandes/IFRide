@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:if_ride/controllers/auth_controller.dart';
@@ -27,7 +29,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
   void initState() {
     super.initState();
     _authController = Get.find<AuthController>();
-    Get.put(GlobalChatController());
+    final chatController = Get.put(GlobalChatController());
+    unawaited(chatController.loadConversations());
     WidgetsBinding.instance.addObserver(this);
   }
 

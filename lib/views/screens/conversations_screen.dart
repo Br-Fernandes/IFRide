@@ -1,13 +1,8 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:if_ride/controllers/auth_controller.dart';
 import 'package:if_ride/controllers/global_chat_controller.dart';
-import 'package:if_ride/models/chat_message.dart';
 import 'package:if_ride/models/conversation.dart';
-import 'package:if_ride/services/chat_service.dart';
 import 'package:if_ride/views/screens/chat_screen.dart';
 import 'package:if_ride/views/widgets/unread_badge.dart';
 
@@ -19,143 +14,12 @@ class ConversationsScreen extends StatefulWidget {
 }
 
 class _ConversationsScreenState extends State<ConversationsScreen> {
-  final _chatService = ChatService();
-  List<Conversation> _conversations = [];
-  final Map<(String, String), ChatMessage> _latestMessages = {};
-  late final StreamSubscription<ChatMessage> _messageSubscription;
-  bool _isLoading = false;
-  String? _error;
+  late final GlobalChatController _chatController;
 
   @override
   void initState() {
     super.initState();
-    _messageSubscription =
-        Get.find<GlobalChatController>().messages.listen(_handleIncomingMessage);
-    _loadConversations();
-  }
-
-  @override
-  void dispose() {
-    unawaited(_messageSubscription.cancel());
-    super.dispose();
-  }
-
-  void _handleIncomingMessage(ChatMessage message) {
-    final userId = Get.find<AuthController>().currentUser.value?.id;
-    if (userId == null || userId.isEmpty) return;
-
-    final String otherUserId;
-    if (message.senderId == userId) {
-      otherUserId = message.recipientId;
-    } else if (message.recipientId == userId) {
-      otherUserId = message.senderId;
-    } else {
-      return;
-    }
-
-    final key = (message.rideId, otherUserId);
-    final previous = _latestMessages[key];
-    if (previous != null && previous.timestamp.isAfter(message.timestamp)) return;
-    _latestMessages[key] = message;
-
-    final index = _conversations.indexWhere(
-      (conversation) =>
-          conversation.isWith(
-            rideId: message.rideId,
-            otherUserId: otherUserId,
-          ) &&
-          (conversation.driverId == userId ||
-              conversation.passengerId == userId),
-    );
-    if (index == -1 || !mounted) return;
-
-    setState(() {
-      _conversations[index] = _conversations[index].copyWith(
-        lastMessage: message.content,
-        lastMessageAt: message.timestamp,
-      );
-    });
-  }
-
-  List<Conversation> _mergeLiveMessages(
-    List<Conversation> conversations,
-    String? userId,
-  ) {
-    if (userId == null || userId.isEmpty) return conversations;
-
-    return conversations.map((conversation) {
-      final String otherUserId;
-      if (conversation.driverId == userId) {
-        otherUserId = conversation.passengerId;
-      } else if (conversation.passengerId == userId) {
-        otherUserId = conversation.driverId;
-      } else {
-        return conversation;
-      }
-
-      final message = _latestMessages[(conversation.rideId, otherUserId)];
-      if (message == null ||
-          (conversation.lastMessageAt != null &&
-              conversation.lastMessageAt!.isAfter(message.timestamp))) {
-        return conversation;
-      }
-      return conversation.copyWith(
-        lastMessage: message.content,
-        lastMessageAt: message.timestamp,
-      );
-    }).toList();
-  }
-
-  Future<void> _loadConversations() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-    try {
-      final data = await _chatService.getConversations();
-      if (!mounted) return; // tela pode ter sido descartada ao trocar de aba
-      final currentUserId = Get.find<AuthController>().currentUser.value?.id;
-      final conversations = _mergeLiveMessages(data, currentUserId);
-      setState(() {
-        _conversations = conversations;
-        _isLoading = false;
-      });
-      unawaited(_loadUnreadCounts(conversations));
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = e.toString().replaceAll('Exception: ', '');
-        _isLoading = false;
-      });
-    }
-  }
-
-  Future<void> _loadUnreadCounts(List<Conversation> conversations) async {
-    final userId = Get.find<AuthController>().currentUser.value?.id;
-    if (userId == null || userId.isEmpty) return;
-
-    final chatController = Get.find<GlobalChatController>();
-    final historyRequests = <String, Future<List<ChatMessage>>>{};
-    await Future.wait(conversations.map((conversation) async {
-      final otherUserId = conversation.driverId == userId
-          ? conversation.passengerId
-          : conversation.driverId;
-      try {
-        final messages = await historyRequests.putIfAbsent(
-          conversation.rideId,
-          () => _chatService.getHistory(conversation.rideId),
-        );
-        chatController.syncUnreadMessages(
-          rideId: conversation.rideId,
-          otherUserId: otherUserId,
-          messages: messages,
-        );
-      } catch (error) {
-        debugPrint(
-          'Falha ao carregar não lidas da carona ${conversation.rideId}: $error',
-        );
-      }
-    }));
+    _chatController = Get.find<GlobalChatController>();
   }
 
   @override
@@ -171,25 +35,32 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
         elevation: 0,
       ),
       backgroundColor: Colors.white,
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? _ErrorState(error: _error!, onRetry: _loadConversations)
-              : _conversations.isEmpty
-                  ? _EmptyState()
-                  : RefreshIndicator(
-                      onRefresh: _loadConversations,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        itemCount: _conversations.length,
-                        separatorBuilder: (_, __) =>
-                            Divider(height: 1, color: Colors.grey.shade200),
-                        itemBuilder: (_, i) => _ConversationTile(
-                          conversation: _conversations[i],
-                          onReturn: _loadConversations,
-                        ),
-                      ),
-                    ),
+      body: Obx(() {
+        if (_chatController.isLoadingConversations.value) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (_chatController.conversationsError.value != null) {
+          return _ErrorState(
+            error: _chatController.conversationsError.value!,
+            onRetry: _chatController.loadConversations,
+          );
+        }
+        if (_chatController.conversations.isEmpty) return _EmptyState();
+
+        return RefreshIndicator(
+          onRefresh: _chatController.loadConversations,
+          child: ListView.separated(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: _chatController.conversations.length,
+            separatorBuilder: (_, __) =>
+                Divider(height: 1, color: Colors.grey.shade200),
+            itemBuilder: (_, i) => _ConversationTile(
+              conversation: _chatController.conversations[i],
+              onReturn: _chatController.loadConversations,
+            ),
+          ),
+        );
+      }),
     );
   }
 }

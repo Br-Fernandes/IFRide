@@ -10,6 +10,7 @@ class Conversation {
   final DateTime createdAt;
   // A API bloqueia as conversas quando a carona é finalizada
   final bool isBlocked;
+  final int unreadCount;
 
   const Conversation({
     required this.id,
@@ -22,6 +23,7 @@ class Conversation {
     this.lastMessageAt,
     required this.createdAt,
     this.isBlocked = false,
+    this.unreadCount = 0,
   });
 
   /// Indica se esta é a conversa da carona [rideId] com o usuário [otherUserId].
@@ -33,6 +35,7 @@ class Conversation {
   Conversation copyWith({
     String? lastMessage,
     DateTime? lastMessageAt,
+    int? unreadCount,
   }) {
     return Conversation(
       id: id,
@@ -45,6 +48,7 @@ class Conversation {
       lastMessageAt: lastMessageAt ?? this.lastMessageAt,
       createdAt: createdAt,
       isBlocked: isBlocked,
+      unreadCount: unreadCount ?? this.unreadCount,
     );
   }
 
@@ -65,6 +69,7 @@ class Conversation {
           : DateTime.now(),
       // O Jackson pode serializar o boolean do record como 'isBlocked' ou 'blocked'
       isBlocked: (json['isBlocked'] ?? json['blocked']) == true,
+      unreadCount: (json['unreadCount'] as num?)?.toInt() ?? 0,
     );
   }
 }

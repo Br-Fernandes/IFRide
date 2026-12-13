@@ -27,6 +27,42 @@ class GlobalChatController extends GetxController {
   int unreadCountFor({required String rideId, required String otherUserId}) =>
       unreadCounts[_conversationKey(rideId, otherUserId)] ?? 0;
 
+  void syncUnreadMessages({
+    required String rideId,
+    required String otherUserId,
+    required List<ChatMessage> messages,
+  }) {
+    final userId = Get.find<AuthController>().currentUser.value?.id;
+    if (userId == null || userId.isEmpty) return;
+
+    final key = _conversationKey(rideId, otherUserId);
+    final ids = _unreadMessageIds.putIfAbsent(key, () => <String>{});
+    final isActive = _activeConversations.contains(key);
+    for (final message in messages) {
+      if (message.rideId != rideId ||
+          message.senderId != otherUserId ||
+          message.recipientId != userId) {
+        continue;
+      }
+
+      if (message.messageStatus.toUpperCase() == 'READ' || isActive) {
+        ids.remove(message.id);
+        if (isActive && message.messageStatus.toUpperCase() != 'READ') {
+          unawaited(markMessageAsRead(message.id));
+        }
+      } else {
+        ids.add(message.id);
+      }
+    }
+
+    if (ids.isEmpty) {
+      _unreadMessageIds.remove(key);
+      unreadCounts.remove(key);
+    } else {
+      unreadCounts[key] = ids.length;
+    }
+  }
+
   String _conversationKey(String rideId, String otherUserId) =>
       '$rideId|$otherUserId';
 
@@ -61,7 +97,8 @@ class GlobalChatController extends GetxController {
     if (userId == null ||
         userId.isEmpty ||
         message.recipientId != userId ||
-        message.senderId == userId) {
+        message.senderId == userId ||
+        message.messageStatus.toUpperCase() == 'READ') {
       return;
     }
 

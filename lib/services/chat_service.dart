@@ -205,20 +205,23 @@ class ChatService {
     }
 
     final token = await _getToken();
-    if (token == null) return [];
+    if (token == null) {
+      throw Exception('Token não encontrado. Faça login novamente.');
+    }
 
     final response = await http.get(
       Uri.parse('$_baseUrl/v1/chat/messages/$rideId'),
       headers: {...gatewayHeaders, 'Authorization': 'Bearer $token'},
     );
 
+    if (!guardResponse(response)) throw Exception('Sessão expirada.');
     if (response.statusCode == 200) {
       final list = jsonDecode(response.body) as List<dynamic>;
       return list
           .map((e) => ChatMessage.fromJson(e as Map<String, dynamic>))
           .toList();
     }
-    return [];
+    throw Exception(apiErrorMessage(response, 'Erro ao buscar histórico.'));
   }
 
   /// Marca mensagem como lida

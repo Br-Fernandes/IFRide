@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:if_ride/controllers/auth_controller.dart';
 import 'package:if_ride/controllers/global_chat_controller.dart';
+import 'package:if_ride/models/chat_message.dart';
 import 'package:if_ride/models/conversation.dart';
 import 'package:if_ride/services/chat_service.dart';
 import 'package:if_ride/views/screens/chat_screen.dart';
@@ -38,6 +42,7 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
         _conversations = data;
         _isLoading = false;
       });
+      unawaited(_loadUnreadCounts(data));
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -45,6 +50,34 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _loadUnreadCounts(List<Conversation> conversations) async {
+    final userId = Get.find<AuthController>().currentUser.value?.id;
+    if (userId == null || userId.isEmpty) return;
+
+    final chatController = Get.find<GlobalChatController>();
+    final historyRequests = <String, Future<List<ChatMessage>>>{};
+    await Future.wait(conversations.map((conversation) async {
+      final otherUserId = conversation.driverId == userId
+          ? conversation.passengerId
+          : conversation.driverId;
+      try {
+        final messages = await historyRequests.putIfAbsent(
+          conversation.rideId,
+          () => _chatService.getHistory(conversation.rideId),
+        );
+        chatController.syncUnreadMessages(
+          rideId: conversation.rideId,
+          otherUserId: otherUserId,
+          messages: messages,
+        );
+      } catch (error) {
+        debugPrint(
+          'Falha ao carregar não lidas da carona ${conversation.rideId}: $error',
+        );
+      }
+    }));
   }
 
   @override

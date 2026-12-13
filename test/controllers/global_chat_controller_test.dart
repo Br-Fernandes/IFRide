@@ -71,6 +71,70 @@ void main() {
     );
   });
 
+  test('merges backend unread messages with websocket events by message ID', () {
+    final controller = Get.find<GlobalChatController>();
+    final incoming = _message(
+      id: 'message-1',
+      senderId: 'other-user',
+      recipientId: 'user-1',
+    );
+
+    controller.handleIncomingMessage(incoming);
+    controller.syncUnreadMessages(
+      rideId: 'ride-1',
+      otherUserId: 'other-user',
+      messages: [
+        incoming,
+        _message(
+          id: 'message-4',
+          senderId: 'other-user',
+          recipientId: 'user-1',
+        ),
+        _message(
+          id: 'message-2',
+          rideId: 'ride-2',
+          senderId: 'other-user',
+          recipientId: 'user-1',
+        ),
+        _message(
+          id: 'message-3',
+          senderId: 'another-user',
+          recipientId: 'user-1',
+        ),
+      ],
+    );
+
+    expect(
+      controller.unreadCountFor(rideId: 'ride-1', otherUserId: 'other-user'),
+      2,
+    );
+    expect(controller.totalUnreadCount, 2);
+  });
+
+  test('removes backend messages marked as read from the unread count', () {
+    final controller = Get.find<GlobalChatController>();
+    controller.handleIncomingMessage(_message(
+      id: 'message-1',
+      senderId: 'other-user',
+      recipientId: 'user-1',
+    ));
+
+    controller.syncUnreadMessages(
+      rideId: 'ride-1',
+      otherUserId: 'other-user',
+      messages: [
+        _message(
+          id: 'message-1',
+          senderId: 'other-user',
+          recipientId: 'user-1',
+          messageStatus: 'READ',
+        ),
+      ],
+    );
+
+    expect(controller.totalUnreadCount, 0);
+  });
+
   test('clears a conversation badge when the conversation is opened', () {
     final controller = Get.find<GlobalChatController>();
     controller.handleIncomingMessage(_message(
@@ -94,6 +158,7 @@ ChatMessage _message({
   String rideId = 'ride-1',
   required String senderId,
   required String recipientId,
+  String messageStatus = 'SENT',
 }) {
   return ChatMessage(
     id: id,
@@ -102,7 +167,7 @@ ChatMessage _message({
     senderName: 'Outro usuário',
     recipientId: recipientId,
     content: 'Mensagem',
-    messageStatus: 'SENT',
+    messageStatus: messageStatus,
     timestamp: DateTime(2026, 12, 1),
   );
 }

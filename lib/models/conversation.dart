@@ -40,10 +40,10 @@ class Conversation {
       passengerName: json['passengerName'] as String,
       lastMessage: json['lastMessage'] as String?,
       lastMessageAt: json['lastMessageAt'] != null
-          ? DateTime.parse(json['lastMessageAt'] as String)
+          ? DateTime.parse(json['lastMessageAt'] as String).toLocal()
           : null,
       createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
+          ? DateTime.parse(json['createdAt'] as String).toLocal()
           : DateTime.now(),
       // O Jackson pode serializar o boolean do record como 'isBlocked' ou 'blocked'
       isBlocked: (json['isBlocked'] ?? json['blocked']) == true,

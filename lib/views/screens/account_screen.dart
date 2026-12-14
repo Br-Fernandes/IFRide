@@ -156,7 +156,8 @@ class _AccountScreenState extends State<AccountScreen> {
                 SizedBox(height: Get.height * 0.02),
               ],
 
-              if (user.isDriver) ...[
+              // Administrador não cadastra veículos (trabalho futuro)
+              if (user.isDriver && !user.isAdmin) ...[
                 _ActionItem(
                   icon: Icons.directions_car_outlined,
                   label: 'Meus veículos',

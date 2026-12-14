@@ -52,9 +52,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
     }
   }
 
+  // Administrador não oferece caronas nem cadastra veículos (trabalho futuro):
+  // a aba "Oferecer" fica escondida para ele.
+  bool get _showOfferTab => !_authController.isAdmin;
 
   Future<void> _onTabTapped(int index) async {
-    if (index == 1) {
+    if (_showOfferTab && index == 1) {
       // Antes de decidir, verifica se o role foi atualizado no backend
       await _authController.refreshRoleFromBackend();
       if (!mounted) return; // ex.: logout durante a verificação
@@ -79,71 +82,79 @@ class _MainNavigationScreenState extends State<MainNavigationScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: PageView(
-        controller: _pageController,
-        physics: const NeverScrollableScrollPhysics(),
-        onPageChanged: (i) => setState(() => _currentIndex = i),
-        children: [
-          const HomeScreen(),
-          NewRideScreen(),
-          const YourRidesScreen(),
-          ConversationsScreen(),
-          AccountScreen(),
-        ],
-      ),
-      bottomNavigationBar: Obx(() {
-        final checking = _authController.isCheckingRole.value;
-        return BottomNavigationBar(
-          currentIndex: _currentIndex,
-          items: [
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.home_sharp),
-              label: 'Início',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.add_circle),
-              label: 'Oferecer',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.directions_car),
-              label: 'Caronas',
-            ),
-            BottomNavigationBarItem(
-              icon: Obx(() {
-                final count =
-                    Get.find<GlobalChatController>().totalUnreadCount;
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    const Icon(Icons.message),
-                    if (count > 0)
-                      Positioned(
-                        right: -10,
-                        top: -6,
-                        child: _NavigationUnreadBadge(count: count),
-                      ),
-                  ],
-                );
-              }),
-              label: 'Mensagens',
-            ),
-            const BottomNavigationBarItem(
-              icon: Icon(Icons.person),
-              label: 'Conta',
-            ),
-          ],
-          type: BottomNavigationBarType.fixed,
-          selectedItemColor: Theme.of(context).primaryColor,
-          unselectedItemColor: Colors.grey,
-          selectedLabelStyle: const TextStyle(fontSize: 12),
-          unselectedLabelStyle: const TextStyle(fontSize: 12),
-          backgroundColor: Colors.white,
-          // Desabilita toque enquanto verifica role para evitar double-tap
-          onTap: checking ? null : _onTabTapped,
-        );
-      }),
-    );
+    return Obx(() {
+      final showOffer = _showOfferTab;
+      final pages = <Widget>[
+        const HomeScreen(),
+        if (showOffer) NewRideScreen(),
+        const YourRidesScreen(),
+        ConversationsScreen(),
+        AccountScreen(),
+      ];
+      // Garante índice válido caso a quantidade de abas mude
+      final currentIndex = _currentIndex.clamp(0, pages.length - 1);
+
+      return Scaffold(
+        body: PageView(
+          controller: _pageController,
+          physics: const NeverScrollableScrollPhysics(),
+          onPageChanged: (i) => setState(() => _currentIndex = i),
+          children: pages,
+        ),
+        bottomNavigationBar: Obx(() {
+          final checking = _authController.isCheckingRole.value;
+          return BottomNavigationBar(
+            currentIndex: currentIndex,
+            items: [
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.home_sharp),
+                label: 'Início',
+              ),
+              if (showOffer)
+                const BottomNavigationBarItem(
+                  icon: Icon(Icons.add_circle),
+                  label: 'Oferecer',
+                ),
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.directions_car),
+                label: 'Caronas',
+              ),
+              BottomNavigationBarItem(
+                icon: Obx(() {
+                  final count =
+                      Get.find<GlobalChatController>().totalUnreadCount;
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      const Icon(Icons.message),
+                      if (count > 0)
+                        Positioned(
+                          right: -10,
+                          top: -6,
+                          child: _NavigationUnreadBadge(count: count),
+                        ),
+                    ],
+                  );
+                }),
+                label: 'Mensagens',
+              ),
+              const BottomNavigationBarItem(
+                icon: Icon(Icons.person),
+                label: 'Conta',
+              ),
+            ],
+            type: BottomNavigationBarType.fixed,
+            selectedItemColor: Theme.of(context).primaryColor,
+            unselectedItemColor: Colors.grey,
+            selectedLabelStyle: const TextStyle(fontSize: 12),
+            unselectedLabelStyle: const TextStyle(fontSize: 12),
+            backgroundColor: Colors.white,
+            // Desabilita toque enquanto verifica role para evitar double-tap
+            onTap: checking ? null : _onTabTapped,
+          );
+        }),
+      );
+    });
   }
 }
 

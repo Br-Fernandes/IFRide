@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:if_ride/controllers/auth_controller.dart';
 import 'package:if_ride/controllers/chat_controller.dart';
+import 'package:if_ride/utils/profanity_filter.dart';
 
 class NewMessageController extends GetxController {
   final ChatController chatController;
@@ -27,7 +28,7 @@ class NewMessageController extends GetxController {
     _message.value = '';
     isSending.value = true;
 
-    final result = await chatController.save(text, user.value!);
+    final result = await chatController.save(ProfanityFilter.censor(text), user.value!);
     isSending.value = false;
     if (result == SendResult.sent) return;
 

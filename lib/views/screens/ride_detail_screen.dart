@@ -145,7 +145,6 @@ class _RideDetailScreenState extends State<RideDetailScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => _PickupPointSheet(
-        origin: ride.origin,
         pickupPoints: ride.pickupPoints,
       ),
     );
@@ -794,9 +793,28 @@ class _ParticipantCard extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(participant.passengerName,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w500, fontSize: 14)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(participant.passengerName,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w500, fontSize: 14)),
+                if (participant.pickupPoint?.isNotEmpty ?? false) ...[
+                  const SizedBox(height: 2),
+                  Row(children: [
+                    Icon(Icons.location_on_outlined,
+                        size: 13, color: Colors.grey.shade600),
+                    const SizedBox(width: 3),
+                    Expanded(
+                      child: Text(participant.pickupPoint!,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 12, color: Colors.grey.shade600)),
+                    ),
+                  ]),
+                ],
+              ],
+            ),
           ),
           if (isProcessing)
             const SizedBox(
@@ -1060,13 +1078,13 @@ class _DisableRecurrenceButton extends StatelessWidget {
 }
 
 class _PickupPointSheet extends StatelessWidget {
-  const _PickupPointSheet({required this.origin, required this.pickupPoints});
-  final String origin;
+  const _PickupPointSheet({required this.pickupPoints});
+  // Só os pontos cadastrados na carona: o backend rejeita (400) qualquer
+  // ponto fora dessa lista, inclusive a origem.
   final List<String> pickupPoints;
 
   @override
   Widget build(BuildContext context) {
-    final allPoints = [origin, ...pickupPoints];
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -1093,18 +1111,16 @@ class _PickupPointSheet extends StatelessWidget {
         Flexible(
           child: ListView.builder(
             shrinkWrap: true,
-            itemCount: allPoints.length,
+            itemCount: pickupPoints.length,
             itemBuilder: (ctx, i) {
-              final point = allPoints[i];
-              final isOrigin = i == 0;
+              final point = pickupPoints[i];
               return ListTile(
-                leading: Icon(
-                  isOrigin ? Icons.radio_button_checked : Icons.location_on_outlined,
-                  color: isOrigin ? Colors.green : Colors.orange,
+                leading: const Icon(
+                  Icons.location_on_outlined,
+                  color: Colors.orange,
                   size: 20,
                 ),
                 title: Text(point),
-                subtitle: isOrigin ? const Text('Origem', style: TextStyle(fontSize: 11)) : null,
                 onTap: () => Navigator.of(ctx).pop(point),
               );
             },

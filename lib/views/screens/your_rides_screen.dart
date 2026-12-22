@@ -288,6 +288,13 @@ class _PassengerRideCard extends StatelessWidget {
                 Text(ride.destination,
                     style: const TextStyle(fontSize: 14),
                     overflow: TextOverflow.ellipsis),
+                if (participation.pickupPoint?.isNotEmpty ?? false) ...[
+                  const SizedBox(height: 6),
+                  Text('Embarque: ${participation.pickupPoint}',
+                      style: TextStyle(
+                          fontSize: 12, color: Colors.grey.shade600),
+                      overflow: TextOverflow.ellipsis),
+                ],
               ]),
             ),
             const SizedBox(width: 8),

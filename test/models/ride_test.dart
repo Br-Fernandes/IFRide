@@ -215,5 +215,27 @@ void main() {
       expect(p.passengerName, equals(''));
       expect(p.passengerId, equals(''));
     });
+
+    test('mapeia pickupPoint quando presente', () {
+      final json = {
+        'ride': _rideJson(pickupPoints: ['Biblioteca']),
+        'passenger': {'id': 'p', 'name': 'Ana'},
+        'status': 'ACCEPTED',
+        'pickupPoint': 'Biblioteca',
+        'requestedAt': '2026-02-20T14:00:00Z',
+      };
+
+      expect(RideParticipantResponse.fromJson(json).pickupPoint, equals('Biblioteca'));
+    });
+
+    test('pickupPoint ausente fica null', () {
+      final json = {
+        'ride': _rideJson(),
+        'passenger': {'id': 'p', 'name': 'Ana'},
+        'requestedAt': '2026-02-20T14:00:00Z',
+      };
+
+      expect(RideParticipantResponse.fromJson(json).pickupPoint, isNull);
+    });
   });
 }
